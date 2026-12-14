@@ -127,7 +127,7 @@ Success, as understood from the owners: a follower can open the site on their ph
 
 **Secondary Green** (corrected values supplied by the owners): 50 `#8FFFDA`, 100 `#00FBB6`, 200 `#00D297`, 300 `#00AD7C`, 400 `#00885F`, 500 `#006445`, 600 `#005139`, 700 `#003E2A`, 800 `#002B1C`, 900 `#001B0F`, 950 `#001208`.
 
-Note: the original Components Guide gave `#036147` as green 500 for selected chips. For consistency (as decided for orange), the scale value **`#006445`** is the single source of truth for green 500, and selected chips and green headings use it. The owners may object if `#036147` was intentional.
+Note: the logo files and the Components Guide use **`#036147`** for the brand green and selected chips, which differs slightly from the scale's 500 (`#006445`). **Decision (owners): leave the supplied assets and the Components Guide as they are.** Selected chips, headings, and any brand-green usage taken from the guide or the logo keep `#036147`; the scale above is used for the other shades (hovers, borders, tints). Builder: define `#036147` as an explicit brand token rather than silently remapping it to `#006445`.
 
 Semantic use (from the components): orange 500 for primary actions, active send icon and search icon; white button text on orange; neutral 800 for body text on light surfaces; neutral 500 for strokes and placeholder text; neutral 50 for field and card fills; neutral 300 for inactive icon frames; green 500 for selected chips and headings.
 
@@ -147,7 +147,7 @@ No letter-spacing is specified.
 ### 8.3 Components
 - **Primary Button:** fill `#FF6000`, text white (H2: 14px mobile / 16px web), fixed height 48px, 16px left/right margins, icons 16px.
 - **Secondary Button:** fill white, 1px-style stroke `#797979`, text `#303030` (H2), height 48px, 16px side margins, icons 16px.
-- **Selection Chip, default:** white fill, stroke `#797979`, text `#303030` (body-small: 12px mobile / 14px web), padding 12px left/right, 4px top/bottom. **Selected:** fill `#006445`, text white, same padding.
+- **Selection Chip, default:** white fill, stroke `#797979`, text `#303030` (body-small: 12px mobile / 14px web), padding 12px left/right, 4px top/bottom. **Selected:** fill `#036147`, text white, same padding.
 - **Top Nav:** fixed height 48px, inner button 32px high, logo 20px; contains the "been there" logo and the orange "Contact Us" button.
 - **Search Field:** fill `#F4F4F4`, text H2 in `#797979`, height 48px, 16px side margins, Tabler search icon 16px in `#FF6000`.
 - **Cafe Card:** fill `#F4F4F4`, title H1 (20px/24px), location/hours/social in body-small `#303030`, 16px icons, thumbnail at left.
@@ -182,7 +182,7 @@ No letter-spacing is specified.
 13. Contact helper line for an optional reply handle (suggested by Claude; owners approved the idea in conversation).
 14. Optional email alert for new contact messages is deferred.
 15. Pin border colors alternate orange/green in a stable per-cafe pattern.
-16. Selected-chip green and all green 500 usage unified to `#006445`; all orange 500 usage unified to `#FF6000` (the Search and Send icons previously said `#FF6D24`).
+16. All orange 500 usage unified to `#FF6000` (the Search and Send icons previously said `#FF6D24`). Brand green stays `#036147` as in the assets and Components Guide (owner decision).
 17. A social-share preview image (see 8.4) so shared cafe links look good.
 
 ## 11. Open questions for the owners
@@ -190,9 +190,8 @@ No letter-spacing is specified.
 Resolved: green scale (supplied), orange 500 (`#FF6000` everywhere), pin border color (decorative), Vercel plan (Hobby, personal project).
 
 Still open:
-1. **Brand assets:** the owners will supply the logo SVG, the author avatar, and the favicon source (specs in 8.4).
+1. ~~Brand assets~~ **Received and final; use as supplied, unmodified:** `horizontal.svg` (89 x 20 logo), `Favicon.svg` (512 x 512, background `#036147`), the circular author avatar (512 x 512 PNG), and the 1200 x 630 share preview image ("been there" wordmark on white). Copy them into the repo (for example `public/brand/`) without editing.
 2. **Admin login email:** to be supplied by the owners when the admin is built (one account for now).
-3. **Green 500 for chips:** confirm `#006445` replaces the original `#036147`.
 
 ## 12. Left to the builder
 Component implementation details and radii/shadows read from the screens; empty, loading, and error states beyond those listed; exact drawer snap points and animation; marker clustering visuals; image upload progress UI; the Privacy Policy draft wording; the admin UI layout; database indexes, migrations, and row-level-security policies; test strategy.

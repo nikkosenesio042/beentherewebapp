@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+
+  --color-orange-50: #ffeeee;
+  --color-orange-100: #ffe4e0;
+  --color-orange-200: #ffc5ba;
+  --color-orange-300: #ffa794;
+  --color-orange-400: #ff8767;
+  --color-orange-500: #ff6000;
+  --color-orange-600: #df4600;
+  --color-orange-700: #a73300;
+  --color-orange-800: #722000;
+  --color-orange-900: #451000;
+  --color-orange-950: #2c0700;
+
+  --color-green-50: #8fffda;
+  --color-green-100: #00fbb6;
+  --color-green-200: #00d297;
+  --color-green-300: #00ad7c;
+  --color-green-400: #00885f;
+  --color-green-500: #006445;
+  --color-green-600: #005139;
+  --color-green-700: #003e2a;
+  --color-green-800: #002b1c;
+  --color-green-900: #001b0f;
+  --color-green-950: #001208;
+
+  --color-neutral-50: #f4f4f4;
+  --color-neutral-100: #e5e5e5;
+  --color-neutral-200: #c9c9c9;
+  --color-neutral-300: #aeaeae;
+  --color-neutral-400: #939393;
+  --color-neutral-500: #797979;
+  --color-neutral-600: #616161;
+  --color-neutral-700: #474747;
+  --color-neutral-800: #303030;
+  --color-neutral-900: #1b1b1b;
+  --color-neutral-950: #111111;
+
+  --color-brand-green: #036147;
+}
+
+/* Typography scale: mobile size, web size from md (768px). Outfit only. */
+@utility text-h1 { font-size: 20px; line-height: 1.2; font-weight: 600; @media (min-width: 48rem) { font-size: 24px; } }
+@utility text-h2 { font-size: 14px; line-height: 1.2; font-weight: 600; @media (min-width: 48rem) { font-size: 16px; } }
+@utility text-h3 { font-size: 12px; line-height: 1.2; font-weight: 600; @media (min-width: 48rem) { font-size: 14px; } }
+@utility text-body { font-size: 14px; line-height: 1.5; font-weight: 400; @media (min-width: 48rem) { font-size: 16px; } }
+@utility text-body-small { font-size: 12px; line-height: 1.5; font-weight: 400; @media (min-width: 48rem) { font-size: 14px; } }
+@utility text-button { font-size: 14px; line-height: 1.2; font-weight: 600; @media (min-width: 48rem) { font-size: 16px; } }
+@utility text-field { font-size: 14px; line-height: 1.2; font-weight: 600; @media (min-width: 48rem) { font-size: 16px; } }
+
+html, body { height: 100%; }
+body {
+  background: #ffffff;
+  color: var(--color-neutral-800);
+  font-family: var(--font-sans);
+}

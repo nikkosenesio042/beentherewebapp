@@ -21,7 +21,7 @@ Success, as understood from the owners: a follower can open the site on their ph
 - Cafe details page with a full-screen swipeable photo carousel, description, hours, Instagram handle, directions, and moderated anonymous comments.
 - Contact Us form (invitations, recommendations, feedback).
 - Private admin/CMS for Nik & Zel to manage cafes, photos, comments, and messages.
-- Low running cost ($0–10/month typical; up to about $20/month if Vercel Pro is required).
+- Low running cost: effectively $0/month on free tiers (Vercel Hobby, Supabase free, Google Maps free usage), plus an optional custom domain (about $12–20/year). The owners confirmed this is a personal, non-commercial project for storing the places they have been.
 
 **Non-goals (v1)**
 - Native mobile apps.
@@ -59,7 +59,7 @@ Success, as understood from the owners: a follower can open the site on their ph
 
 ### 5.1 Landing page (`/`)
 - Full-screen Google Map fitted to all published cafe pins on load.
-- Each pin is a small cover-photo thumbnail with a colored border (like Instagram location tags). Nearby pins group into a numbered cluster when zoomed out. Tapping a pin opens that cafe (`/cafe/[slug]`).
+- Each pin is a small cover-photo thumbnail with a colored border (like Instagram location tags). The border color (orange or green) is purely decorative; it alternates in a stable pattern per cafe (for example by order of publication) so a pin never changes color between visits. Nearby pins group into a numbered cluster when zoomed out. Tapping a pin opens that cafe (`/cafe/[slug]`).
 - Floating top nav (48px): "been there" logo left, orange "Contact Us" button right.
 - **Mobile:** bottom drawer with drag handle. Collapsed: search field, city chips, and the latest-uploaded cafe card. Expanded: top nav remains visible; search and chips stay at the top of the drawer; the full scrollable list of cafe cards below.
 - **Web:** the drawer becomes a left sidebar with the same content; map fills the rest.
@@ -97,7 +97,7 @@ Success, as understood from the owners: a follower can open the site on their ph
 
 ## 6. Admin / CMS (`/admin`, private)
 
-- Login via Supabase Auth; exactly two accounts (Nik, Zel) allow-listed by email. All admin routes and data writes are protected server-side and by database row-level security, not just hidden in the UI. Desktop browser use is required; mobile admin is nice-to-have.
+- Login via Supabase Auth; one admin account for now, allow-listed by email (the owners will supply the email when it is needed; a second account can be added later). All admin routes and data writes are protected server-side and by database row-level security, not just hidden in the UI. Desktop browser use is required; mobile admin is nice-to-have.
 - **Cafes list:** all cafes with status (draft/published), edit, delete.
 - **Cafe form:**
   - Plain fields: name, address, city (used for filters), map location (a place search or draggable pin that stores latitude/longitude), opening hours (one text field, e.g. "Mon-Thurs: 1PM-10PM | Fri-Sun: 1PM-11:30PM"), Instagram handle.
@@ -116,7 +116,7 @@ Success, as understood from the owners: a follower can open the site on their ph
 - Public data model (sketch): `cafes` (id, slug, name, address, city, lat, lng, opening_hours, instagram_handle, description_html, cover_image_id, status, published_at), `cafe_images` (id, cafe_id, path, position, width, height), `comments` (id, cafe_id, nickname, body, status pending/approved/rejected, created_at, ip_hash), `messages` (id, topic, body, created_at, status).
 - Public reads expose only published cafes and approved comments. Anonymous inserts are allowed only for comments (status forced to pending) and messages, through server-side handlers with rate limiting and a bot challenge (Cloudflare Turnstile suggested: free, low-friction).
 - Fonts: **Outfit** (Regular, Semibold), self-hosted or via the framework's font loader.
-- Deployment: GitHub → Vercel auto-deploy; environment variables for Supabase and Google Maps keys; custom domain. The owners asked to be walked through publishing when the app is ready. Note: Vercel's free Hobby plan is for non-commercial use; if Been There earns income the Pro plan (about $20/month) likely applies.
+- Deployment: GitHub → Vercel auto-deploy; environment variables for Supabase and Google Maps keys; custom domain. The owners asked to be walked through publishing when the app is ready. Note: Vercel's free Hobby plan is for non-commercial use, which fits this personal project. If Been There later earns income from the site (sponsorships, ads, brand deals), move to the Pro plan (about $20/month).
 
 ## 8. Design system (from the supplied PDFs)
 
@@ -125,7 +125,9 @@ Success, as understood from the owners: a follower can open the site on their ph
 
 **Neutral:** 50 `#F4F4F4`, 100 `#E5E5E5`, 200 `#C9C9C9`, 300 `#AEAEAE`, 400 `#939393`, 500 `#797979`, 600 `#616161`, 700 `#474747`, 800 `#303030`, 900 `#1B1B1B`, 950 `#111111`.
 
-**Secondary Green:** the Colors PDF's *swatches* are green (50–950, from a light mint to near-black green), but its printed hex labels are a copy of the Neutral scale and are therefore wrong. The only confirmed green value is **`#036147` (500)**, used by selected chips and visible as the heading color. **The full green scale needs the owner's real values (see Open Questions).**
+**Secondary Green** (corrected values supplied by the owners): 50 `#8FFFDA`, 100 `#00FBB6`, 200 `#00D297`, 300 `#00AD7C`, 400 `#00885F`, 500 `#006445`, 600 `#005139`, 700 `#003E2A`, 800 `#002B1C`, 900 `#001B0F`, 950 `#001208`.
+
+Note: the original Components Guide gave `#036147` as green 500 for selected chips. For consistency (as decided for orange), the scale value **`#006445`** is the single source of truth for green 500, and selected chips and green headings use it. The owners may object if `#036147` was intentional.
 
 Semantic use (from the components): orange 500 for primary actions, active send icon and search icon; white button text on orange; neutral 800 for body text on light surfaces; neutral 500 for strokes and placeholder text; neutral 50 for field and card fills; neutral 300 for inactive icon frames; green 500 for selected chips and headings.
 
@@ -145,14 +147,20 @@ No letter-spacing is specified.
 ### 8.3 Components
 - **Primary Button:** fill `#FF6000`, text white (H2: 14px mobile / 16px web), fixed height 48px, 16px left/right margins, icons 16px.
 - **Secondary Button:** fill white, 1px-style stroke `#797979`, text `#303030` (H2), height 48px, 16px side margins, icons 16px.
-- **Selection Chip, default:** white fill, stroke `#797979`, text `#303030` (body-small: 12px mobile / 14px web), padding 12px left/right, 4px top/bottom. **Selected:** fill `#036147`, text white, same padding.
+- **Selection Chip, default:** white fill, stroke `#797979`, text `#303030` (body-small: 12px mobile / 14px web), padding 12px left/right, 4px top/bottom. **Selected:** fill `#006445`, text white, same padding.
 - **Top Nav:** fixed height 48px, inner button 32px high, logo 20px; contains the "been there" logo and the orange "Contact Us" button.
-- **Search Field:** fill `#F4F4F4`, text H2 in `#797979`, height 48px, 16px side margins, Tabler search icon 16px in `#FF6D24`.
+- **Search Field:** fill `#F4F4F4`, text H2 in `#797979`, height 48px, 16px side margins, Tabler search icon 16px in `#FF6000`.
 - **Cafe Card:** fill `#F4F4F4`, title H1 (20px/24px), location/hours/social in body-small `#303030`, 16px icons, thumbnail at left.
 - **Page Indicator (the name pill):** fixed height 48px, text H1.
 - **Back Frame** and **Get Direction:** 48px frames, 16px icons in `#AEAEAE`.
-- **Comment Field:** fill `#F4F4F4`, text H2, height 48px, 16px side margins. **Send icon default:** 32px frame `#AEAEAE`, icon 16px white, placeholder `#797979`. **Active:** frame `#FF6D24`, typed text `#303030`.
+- **Comment Field:** fill `#F4F4F4`, text H2, height 48px, 16px side margins. **Send icon default:** 32px frame `#AEAEAE`, icon 16px white, placeholder `#797979`. **Active:** frame `#FF6000`, typed text `#303030`.
 - Radii, shadows, and drawer/modal styling are not specified in text; builder to read them from the screens and match the mockups.
+
+### 8.4 Brand assets (to be supplied by the owners)
+- **Logo ("been there" wordmark):** SVG, tight crop with no extra padding, transparent background. Used at 20px height in the top nav, so it must stay legible small. Supply a light-background version; a white/knockout version only if it is ever shown on photos.
+- **Circular author avatar ("been there by nik & zel"):** square **512 x 512 px** PNG or WebP (SVG also fine). Do not pre-crop to a circle; keep the artwork centered with about 10% empty margin so the circular crop does not clip it. It displays at roughly 32-40px.
+- **Favicon / app icon:** one square source, **512 x 512 px** PNG (or SVG), with the mark centered inside a safe zone (about 80% of the canvas). The builder generates the 32, 180 (Apple touch), 192, and 512 sizes from it.
+- **Share preview image (optional, suggested):** **1200 x 630 px** JPG or PNG with the logo, used when a link to the site is pasted into Instagram, Messenger, or Viber. Individual cafe links will use the cafe's cover photo instead.
 
 ## 9. Accessibility and quality bar
 - Readable overlaid text on photos (gradient/scrim), minimum touch target 44–48px, visible focus states, keyboard-operable carousel and modals, meaningful image alt text (generated from the cafe name and photo position), and color contrast checked against the palette (orange `#FF6000` on white is borderline for small text; button text is white on orange per the guide, so check large/semibold sizes).
@@ -173,14 +181,18 @@ No letter-spacing is specified.
 12. English only.
 13. Contact helper line for an optional reply handle (suggested by Claude; owners approved the idea in conversation).
 14. Optional email alert for new contact messages is deferred.
+15. Pin border colors alternate orange/green in a stable per-cafe pattern.
+16. Selected-chip green and all green 500 usage unified to `#006445`; all orange 500 usage unified to `#FF6000` (the Search and Send icons previously said `#FF6D24`).
+17. A social-share preview image (see 8.4) so shared cafe links look good.
 
 ## 11. Open questions for the owners
-1. **Secondary Green scale:** the PDF's hex labels duplicate the Neutral scale. Please provide the real green values for 50–950 (we know only `#036147` for 500).
-2. **Orange 500:** the Colors PDF and buttons say `#FF6000`, but the Search Field and Send Icon say `#FF6D24 - 500`. Which is correct, or are both intentional?
-3. **Map pin border colors:** the mockup shows orange and green borders on pins. Does the color mean something (new vs. older, a city, a rating) or is it decorative?
-4. **Assets:** please supply the "been there" logo (SVG preferred), the circular author avatar, and the favicon/app icon.
-5. **Admin accounts:** which two email addresses should be allowed to log in?
-6. **Vercel plan:** does Been There earn income from content (sponsorships, brand deals)? That decides Hobby vs. Pro.
+
+Resolved: green scale (supplied), orange 500 (`#FF6000` everywhere), pin border color (decorative), Vercel plan (Hobby, personal project).
+
+Still open:
+1. **Brand assets:** the owners will supply the logo SVG, the author avatar, and the favicon source (specs in 8.4).
+2. **Admin login email:** to be supplied by the owners when the admin is built (one account for now).
+3. **Green 500 for chips:** confirm `#006445` replaces the original `#036147`.
 
 ## 12. Left to the builder
 Component implementation details and radii/shadows read from the screens; empty, loading, and error states beyond those listed; exact drawer snap points and animation; marker clustering visuals; image upload progress UI; the Privacy Policy draft wording; the admin UI layout; database indexes, migrations, and row-level-security policies; test strategy.

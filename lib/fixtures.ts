@@ -1,0 +1,107 @@
+// SAMPLE DATA for the front-end-first phase. Names, addresses and hours are taken from the
+// supplied mockups; coordinates are approximate; photos are generated placeholders
+// (scripts/make-sample-photos.mjs). Replaced by the Supabase data layer in Phase B.
+import type { Cafe, CafeImage, Comment, CommentStatus } from "./types";
+
+export interface SampleSeed {
+  slug: string;
+  name: string;
+  address: string;
+  city: string;
+  lat: number;
+  lng: number;
+  openingHours: string;
+  instagramHandle: string;
+  description: string;
+  publishedAt: string | null;
+  status: "draft" | "published";
+}
+
+export const sampleSeeds: SampleSeed[] = [
+  {
+    slug: "sanfo-coffee", name: "Sanfo Coffee", address: "32 Mayon St, Mandaluyong", city: "Mandaluyong",
+    lat: 14.5836, lng: 121.0409, openingHours: "Mon-Thurs: 1PM-10PM | Fri-Sun: 1PM-11:30PM", instagramHandle: "@sanfokafe",
+    description: "<p>A new hangout spot to check out in Mandaluyong! A chill spot to enjoy coffee and hang out.</p><p>Still in their soft opening, definitely worth checking out.</p>",
+    publishedAt: "2026-12-10T10:00:00Z", status: "published",
+  },
+  {
+    slug: "coze-coffee", name: "Coze Coffee", address: "4266 Emilio St, Poblacion, Makati City", city: "Makati",
+    lat: 14.5654, lng: 121.0314, openingHours: "Mon-Sun: 10AM-10PM", instagramHandle: "@cozecoffee_",
+    description: "<p>A cozy corner in Poblacion with a small but well-loved menu.</p><p>Go for the signature latte, stay for the playlist.</p>",
+    publishedAt: "2026-12-03T10:00:00Z", status: "published",
+  },
+  {
+    slug: "foam-coffee", name: "Foam Coffee", address: "Malate, Manila", city: "Manila",
+    lat: 14.5666, lng: 120.9915, openingHours: "Mon-Thurs: 1PM-11:30PM | Fri-Sun: 1PM-11:30PM", instagramHandle: "@foamcoffee",
+    description: "<p>Late-night coffee in Malate. Great for catching up after dinner.</p>",
+    publishedAt: "2026-11-25T10:00:00Z", status: "published",
+  },
+  {
+    slug: "roadrunner-coffee", name: "Roadrunner Coffee", address: "6th Road, Guadalupe Viejo, Makati City", city: "Makati",
+    lat: 14.562, lng: 121.046, openingHours: "Mon-Sun: 8AM-9PM", instagramHandle: "@roadrunnercoffee.ph",
+    description: "<p>Easy to miss, easy to love. Strong brews and good pastries.</p>",
+    publishedAt: "2026-11-15T10:00:00Z", status: "published",
+  },
+  {
+    slug: "supernormal-world", name: "Supernormal World", address: "115 Wilson St, San Juan", city: "San Juan",
+    lat: 14.6019, lng: 121.0355, openingHours: "Mon-Sun: 10AM-10PM", instagramHandle: "@supernormalworld",
+    description: "<p>Quirky space, serious coffee.</p>",
+    publishedAt: "2026-11-05T10:00:00Z", status: "published",
+  },
+  {
+    slug: "hillside-brew", name: "Hillside Brew", address: "Sumulong Highway, Antipolo", city: "Antipolo",
+    lat: 14.5863, lng: 121.1758, openingHours: "Mon-Sun: 9AM-8PM", instagramHandle: "@hillsidebrew",
+    description: "<p>A view of the city and a good iced americano. Worth the drive up.</p>",
+    publishedAt: "2026-10-20T10:00:00Z", status: "published",
+  },
+  {
+    slug: "draft-cafe-hidden", name: "Draft Cafe (hidden)", address: "Nowhere St, Quezon City", city: "Quezon City",
+    lat: 14.676, lng: 121.0437, openingHours: "Mon-Sun: 10AM-10PM", instagramHandle: "@draftcafe",
+    description: "<p>Not published yet. Must never appear on the public site.</p>",
+    publishedAt: null, status: "draft",
+  },
+];
+
+export const SAMPLE_PHOTOS_PER_CAFE = 5;
+
+function imagesFor(slug: string): CafeImage[] {
+  return Array.from({ length: SAMPLE_PHOTOS_PER_CAFE }, (_, i) => ({
+    id: `${slug}-img-${i + 1}`,
+    url: `/sample/${slug}-${i + 1}.svg`,
+    position: i,
+    width: 900,
+    height: 1600,
+    isCover: i === 0,
+  }));
+}
+
+export const fixtureCafes: Cafe[] = sampleSeeds.map((s) => {
+  const images = imagesFor(s.slug);
+  return {
+    id: `cafe-${s.slug}`,
+    slug: s.slug,
+    name: s.name,
+    address: s.address,
+    city: s.city,
+    lat: s.lat,
+    lng: s.lng,
+    openingHours: s.openingHours,
+    instagramHandle: s.instagramHandle,
+    descriptionHtml: s.description,
+    images,
+    coverImageUrl: images[0].url,
+    status: s.status,
+    publishedAt: s.publishedAt,
+  };
+});
+
+export interface FixtureComment extends Comment {
+  status: CommentStatus;
+}
+
+export const fixtureComments: FixtureComment[] = [
+  { id: "c1", cafeId: "cafe-sanfo-coffee", nickname: "Anonymous1", body: "Loved the cold brew here! Thanks for the rec.", createdAt: "2026-12-11T08:00:00Z", status: "approved" },
+  { id: "c2", cafeId: "cafe-sanfo-coffee", nickname: "Anonymous2", body: "Going this weekend, see you there!", createdAt: "2026-12-12T09:30:00Z", status: "approved" },
+  { id: "c3", cafeId: "cafe-sanfo-coffee", nickname: "Spammer", body: "Buy followers now", createdAt: "2026-12-12T10:00:00Z", status: "pending" },
+  { id: "c4", cafeId: "cafe-coze-coffee", nickname: "Kape Lover", body: "Their latte is so good.", createdAt: "2026-12-05T08:00:00Z", status: "approved" },
+];

@@ -22,6 +22,14 @@
 
 Network note: this cloud session only reaches allow-listed hosts. Supabase (`*.supabase.co`) and `challenges.cloudflare.com` may need to be allowed for integration tests; if they cannot be, run `npm run test:integration` on the owner's machine or skip it and say so in the report.
 
+## Execution Order (owner-approved: front end first, Native)
+
+**Phase A (front end, sample data, nothing needed from the owners):** Task 0 → Task 2 → Task 13 → Task 4 → Task 5 → Task 6 → Task 7 → visual checkpoint (screenshots at mobile and web widths beside the supplied designs; optional Vercel preview link).
+**Phase B (make it real):** Task 1 → Task 3 (replaces Task 13's stub endpoints and fixture data layer; Prerequisites asked here) → real Google Map in `MapView` → Task 8 → Task 9 → Task 10.
+**Phase C (launch):** Task 11 → Task 12.
+
+Phase A rulings that deviate from a task's text: Task 5 uses `PlaceholderMap` when `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is unset (no owner action needed); Task 6 and Task 7 call the stub endpoints from Task 13, and render no Turnstile widget when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is unset.
+
 ## Global Constraints
 
 - **Language/framework:** TypeScript strict; Next.js App Router; English only; responsive: web layout from `md` (768px) up, mobile below.
@@ -268,6 +276,21 @@ docs/DEPLOY.md
 - [ ] **Step 2: Walk the owners through it live**, one step per message, confirming each result before the next. Do not do owner-only account steps on their behalf.
 - [ ] **Step 3: Production smoke test:** home loads with real map; open a cafe; submit a comment and see it arrive in the admin queue (not publicly); approve it; send a contact message; log into `/admin`.
 - [ ] **Step 4: Remind the owners to get the Privacy Policy reviewed by a lawyer before promoting the site.** Commit (`deploy guide`).
+
+### Task 13: Sample data and stub endpoints (Phase A only)
+
+**Files:**
+- Create: `lib/fixtures.ts`, `scripts/make-sample-photos.mjs`, `public/sample/*.svg` (generated portrait placeholders, 900×1600), `app/api/comments/route.ts`, `app/api/messages/route.ts`, `lib/data.ts`
+- Test: `tests/lib/fixtures.test.ts`, `tests/api/stubs.test.ts`
+
+**Interfaces:**
+- Consumes: Task 2 `validateComment`, `validateMessage`; Task 1's `Cafe`/`Comment` types are needed now, so create `lib/types.ts` here exactly as Task 1 specifies (Task 1 then only verifies it).
+- Produces (same signatures Task 3 will keep): `getPublishedCafes(): Promise<Cafe[]>` (published only, newest first), `getCafeBySlug(slug: string): Promise<Cafe | null>` (published only), `getApprovedComments(cafeId: string): Promise<Comment[]>`; stub `POST /api/comments` and `POST /api/messages` returning `201 { status: 'pending' }` for valid input and `400 { errors }` otherwise, storing nothing.
+
+- [ ] **Step 1: Write failing tests:** fixtures contain at least 4 published cafes spanning at least 3 cities plus one draft; every cafe has 5–10 images with exactly one cover; slugs are unique; `getPublishedCafes()` excludes the draft and is newest first; `getCafeBySlug('does-not-exist')` and the draft's slug are `null`; stub comments route returns 201 for `{cafeId, nickname:'Zoë', body:'Nice!'}` and 400 for a whitespace nickname; stub messages route returns 201 for topic `feedback` and 400 for topic `other`.
+- [ ] **Step 2: Run** `npx vitest run tests/lib/fixtures.test.ts tests/api/stubs.test.ts` → FAIL.
+- [ ] **Step 3: Implement.** Fixtures reuse the supplied mockup content (Sanfo Coffee, Coze Coffee, Foam Coffee, Roadrunner Coffee, Supernormal World; addresses, hours, handles as shown; approximate coordinates for Mandaluyong, Makati, San Juan, Antipolo, Quezon City), clearly commented as SAMPLE DATA; `scripts/make-sample-photos.mjs` writes brand-colored portrait SVGs with the cafe name; sample approved comments for two cafes (nicknames "Anonymous1", "Anonymous2").
+- [ ] **Step 4: Run** → PASS. **Step 5: Commit** (`sample data and stub endpoints`).
 
 ---
 

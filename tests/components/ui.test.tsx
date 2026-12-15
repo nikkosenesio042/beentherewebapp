@@ -58,6 +58,8 @@ describe("TopNav", () => {
     const btn = screen.getByRole("button", { name: /Contact Us/ });
     expect(btn).toHaveClass("bg-orange-500", "h-12", "text-[16px]");
     expect(btn.querySelector("img")).toHaveAttribute("src", "/icons/wave.webp");
+    expect(btn.querySelector("img")).toHaveClass("motion-safe:animate-wave"); // waves only when motion is allowed
+    expect((btn.querySelector("img") as HTMLElement).style.transformOrigin).toBe("70% 90%"); // pivots at the wrist
     await userEvent.click(btn);
     expect(onContact).toHaveBeenCalledTimes(1);
   });

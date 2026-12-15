@@ -3,6 +3,7 @@
 @theme {
   --animate-drift: drift 14s ease-in-out infinite alternate;
   --animate-steam: steam 4.5s ease-out infinite;
+  --animate-wave: wave 3.6s ease-in-out infinite;
   --animate-nod-a: nod-a 3.4s ease-in-out infinite;
   --animate-nod-b: nod-b 4.1s ease-in-out infinite;
   @keyframes drift {
@@ -14,6 +15,15 @@
     20% { opacity: 0.85; }
     60% { opacity: 0.6; transform: translate(8%, 0) scale(0.95); }
     100% { opacity: 0; transform: translate(-8%, -45%) scale(1.15, 1.2); }
+  }
+  @keyframes wave {
+    0%, 40%, 100% { transform: rotate(0deg); }
+    5% { transform: rotate(16deg); }
+    10% { transform: rotate(-10deg); }
+    15% { transform: rotate(16deg); }
+    20% { transform: rotate(-8deg); }
+    25% { transform: rotate(12deg); }
+    32% { transform: rotate(0deg); }
   }
   @keyframes nod-a {
     0%, 100% { transform: rotate(-1deg) translateY(0.5px); }

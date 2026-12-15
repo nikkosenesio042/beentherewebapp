@@ -12,7 +12,14 @@ export function TopNav({ onContact }: { onContact: () => void }) {
         className="inline-flex h-12 items-center gap-2 rounded-full bg-orange-500 px-4 text-[16px] font-semibold leading-6 text-white"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/wave.webp" alt="" width={24} height={24} className="size-6" />
+        <img
+          src="/icons/wave.webp"
+          alt=""
+          width={24}
+          height={24}
+          style={{ transformOrigin: "70% 90%" }}
+          className="size-6 motion-safe:animate-wave"
+        />
         Contact Us
       </button>
     </nav>

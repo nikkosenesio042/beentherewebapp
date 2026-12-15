@@ -31,3 +31,16 @@ TikTok handle (assumed `@been.there.nz`); 3:4 vs 4:5 portrait ratio; a few small
 - Map now limited to the Philippines (bounds N21.5 S4 W116 E127, strict, min zoom 5) and fits all pins in view at the start (owner preferred this over focusing on the latest cafe; a single result is centred and offset to clear the sidebar/phone sheet). Search/city filters still fit the results.
 - Verified read-only with the public key: Supabase tables exist, public reads work (empty so far), `admins` is not readable by the public — migration applied correctly.
 - Still to do on the map: optional Google Cloud map style (brand colours, hide business pins) — console only, no code.
+
+## Update — map customized, paused before Task 8
+- **Map style:** owner created a Google Cloud map style (cream land, soft green parks, pale teal water, business pins hidden) and attached it to the `been-there` Map ID. Live on the site; no code involved and the photo pins are unchanged.
+- **Map start view:** shows all pins (owner chose this over focusing on the latest cafe). Search/city filters refit the map; one result is centred clear of the sidebar/phone sheet. Map is limited to the Philippines.
+- **Vercel:** Maps key and Map ID were missing at first (no variables existed); added for Production and Preview, then redeployed without build cache. Still NOT added in Vercel (deliberately, so the site stays in sample mode until deployment): Supabase URL/keys, `IP_HASH_SALT`, Turnstile keys, `ADMIN_EMAILS`.
+- **Tests:** 183 unit tests pass, 8 browser tests pass; tests no longer depend on service keys present on the machine.
+
+## Next session — Task 8 (admin sign-in)
+Waiting on the owner for:
+1. The admin email (one account or two).
+2. In Supabase: Authentication → Users → Add user (auto-confirm, strong password kept private); turn off public sign-up; run `insert into public.admins (email) values ('…');` in the SQL Editor.
+Then: login page, `isAllowedAdmin` / `requireAdmin`, `proxy.ts` (Next 16 replaces middleware) redirecting logged-out visitors, `ADMIN_EMAILS` in `.env.example`, tests. Real login to be tried by the owner once deployed.
+After that: Task 9 (admin cafe management), Task 10 (comment approvals), Phase C (privacy policy draft, icons, accessibility, deploy guide with Cloudflare + Vercel walk-throughs), final self-review.

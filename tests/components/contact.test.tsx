@@ -26,16 +26,28 @@ describe("ContactModal", () => {
       screen.getByText("If you’d like to invite us, recommend a place, or give feedback about our site, reach out to us on our socials."),
     ).toHaveClass("text-center");
   });
-  it("moves gently, and only when the visitor allows motion", () => {
+  it("is a layered scene: still base picture, two heads that nod, rising steam; all motion only when allowed", () => {
     render(<ContactModal open onClose={() => {}} />);
     const dialog = screen.getByRole("dialog", { name: TITLE });
-    expect(dialog.querySelector("img")).toHaveClass("motion-safe:animate-drift");
-    const wisps = dialog.querySelectorAll("[data-steam]");
-    expect(wisps.length).toBe(2);
-    wisps.forEach((w) => {
+    const imgs = [...dialog.querySelectorAll("img")].map((i) => i.getAttribute("src"));
+    expect(imgs).toEqual(["/illustrations/contact.webp", "/illustrations/contact-man-head.webp", "/illustrations/contact-woman-head.webp"]);
+    expect(dialog.querySelector("[data-scene]")).toHaveClass("motion-safe:animate-drift");
+    const heads = dialog.querySelectorAll("[data-head]");
+    expect(heads.length).toBe(2);
+    expect(heads[0]).toHaveClass("motion-safe:animate-nod-a");
+    expect(heads[1]).toHaveClass("motion-safe:animate-nod-b");
+    heads.forEach((h) => expect(h).toHaveAttribute("alt", ""));
+    const steam = dialog.querySelectorAll("[data-steam]");
+    expect(steam.length).toBe(6); // three overlapping wisps per mug keep the steam continuous
+    steam.forEach((w) => {
       expect(w).toHaveAttribute("aria-hidden", "true");
-      expect(w).toHaveClass("hidden", "motion-safe:block", "motion-safe:animate-steam");
+      expect(w).toHaveClass("motion-safe:animate-steam");
     });
+    // each mug's three wisps are staggered so there is always one mid-rise
+    const delays = [...steam].map((w) => (w as HTMLElement).style.animationDelay);
+    expect(delays).toEqual(["0s", "-1.5s", "-3s", "0s", "-1.5s", "-3s"]);
+    // with motion reduced, one still wisp per mug stays visible and the rest are hidden
+    expect([...steam].filter((w) => w.classList.contains("hidden")).length).toBe(4);
   });
   it("links to Instagram and TikTok in a new tab, with 20px icons", () => {
     render(<ContactModal open onClose={() => {}} />);

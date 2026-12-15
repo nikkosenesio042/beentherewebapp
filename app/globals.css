@@ -1,19 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --animate-drift: drift 12s ease-in-out infinite alternate;
-  --animate-steam: steam 5s ease-out infinite;
+  --animate-drift: drift 14s ease-in-out infinite alternate;
+  --animate-steam: steam 4.5s ease-out infinite;
+  --animate-nod-a: nod-a 3.4s ease-in-out infinite;
+  --animate-nod-b: nod-b 4.1s ease-in-out infinite;
   @keyframes drift {
-    from { transform: translate3d(-1.2%, 0.6%, 0) scale(1.05); }
-    to { transform: translate3d(1.2%, -0.8%, 0) scale(1.07); }
+    from { transform: translate3d(-0.8%, 0.4%, 0) scale(1.04); }
+    to { transform: translate3d(0.8%, -0.5%, 0) scale(1.055); }
   }
   @keyframes steam {
-    0% { opacity: 0; transform: translateY(0) scale(0.8); }
-    25% { opacity: 0.55; }
-    100% { opacity: 0; transform: translateY(-34px) scale(1.5); }
+    0% { opacity: 0; transform: translate(0, 35%) scale(0.7, 0.6); }
+    20% { opacity: 0.85; }
+    60% { opacity: 0.6; transform: translate(8%, 0) scale(0.95); }
+    100% { opacity: 0; transform: translate(-8%, -45%) scale(1.15, 1.2); }
   }
-
-  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  @keyframes nod-a {
+    0%, 100% { transform: rotate(-1deg) translateY(0.5px); }
+    50% { transform: rotate(1deg) translateY(-1px); }
+  }
+  @keyframes nod-b {
+    0%, 100% { transform: rotate(1deg) translateY(-0.5px); }
+    50% { transform: rotate(-1deg) translateY(0.8px); }
+  }
 
   --color-orange-50: #ffeeee;
   --color-orange-100: #ffe4e0;

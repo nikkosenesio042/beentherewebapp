@@ -66,6 +66,9 @@ This file records what was built and every change the owners asked for after rev
 - Vercel preview currently serves the branch; the production branch and domain come in Phase C.
 
 
+## 4b. Decided later (2026-12-16): directions stay a redirect
+Owners discussed an in-app directions screen (start point by current location or typed place with suggestions, route drawn on our map, distance and time for car, motorcycle and walking, no "Start" button). **Decision: not now.** The directions button keeps opening Google Maps in a new tab, which uses no Google API, collects no location and needs no Privacy Policy change. If revisited: build it straight from the visitor's browser (key restricted to the site, daily request limit set in Google Cloud), confirm motorcycle routing works in the Philippines with a real key, and add a location line to the Privacy Policy.
+
 ## 5. Phase B — what comes next, and what I'll need
 Order: Supabase schema and security (Task 1) → real data layer, comment endpoint, Turnstile and rate limit (Task 3) → real Google map → admin sign-in (Task 8) → cafe management (Task 9) → comment approval queue (Task 10).
 I will ask for these as **environment secrets, never in chat**: Supabase project URL and keys, Google Maps key and Map ID, Cloudflare Turnstile keys, and the admin's email address.

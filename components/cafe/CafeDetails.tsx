@@ -29,7 +29,7 @@ const GENERIC_ERROR = "Something went wrong. Please check your connection and tr
 // Row icons are the owners' supplied 3D icons (public/icons).
 function InfoRow({ icon, children }: { icon: string; children: string }) {
   return (
-    <p className="flex items-start gap-1.5 text-body-small text-neutral-800">
+    <p className="flex items-start gap-1.5 text-body text-neutral-800">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={icon} alt="" width={16} height={16} className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
@@ -114,13 +114,13 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
             <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto px-4 max-md:pt-1 md:pt-4">
               <div className="mb-2 flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand/avatar.png" alt="" width={24} height={24} className="size-6 rounded-full" />
-                <p className="text-h3 text-brand-green">been there by nik &amp; zel</p>
+                <img src="/brand/avatar.png" alt="" width={32} height={32} className="size-8 rounded-full" />
+                <p className="text-h2 text-brand-green">been there by nik &amp; zel</p>
               </div>
               {!expanded && <p className="truncate pb-3 text-body-small text-neutral-800 md:hidden">{glimpse}</p>}
               <div data-expandable className={expanded ? "" : "max-md:hidden"}>
                 <div
-                  className="text-body-small text-neutral-800 [&_a]:text-orange-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-5"
+                  className="text-body text-neutral-800 [&_a]:text-orange-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-5"
                   dangerouslySetInnerHTML={{ __html: cafe.descriptionHtml }}
                 />
                 <div className="mb-3 flex flex-col gap-1">

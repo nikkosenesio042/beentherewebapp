@@ -49,6 +49,29 @@ describe("PhotoCarousel", () => {
 
 const comment = (over: Partial<Comment> = {}): Comment => ({ id: "c", cafeId: "x", nickname: "Anonymous1", body: "Nice", createdAt: "2026-01-01T00:00:00Z", ...over });
 
+describe("CommentList typography", () => {
+  it("uses a 32px initials circle, H2 nickname, Body text and a 4px gap between them", () => {
+    const { container } = render(<CommentList comments={[comment({ nickname: "Zoë", body: "Hello there" })]} />);
+    expect(container.querySelector("li > span")).toHaveClass("size-8");
+    expect(screen.getByText("Zoë")).toHaveClass("text-h2");
+    expect(screen.getByText("Hello there")).toHaveClass("text-body");
+    expect(screen.getByText("Zoë").parentElement).toHaveClass("flex", "flex-col", "gap-1");
+  });
+});
+
+describe("CafeDetails typography", () => {
+  it("uses Body for description and info rows, H2 for the byline, and a 32px brand icon", () => {
+    const { container } = render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    expect(screen.getByText("Still in soft opening.").closest("div")).toHaveClass("text-body");
+    expect(screen.getByText("been there by nik & zel")).toHaveClass("text-h2");
+    const brand = [...container.querySelectorAll("img")].find((i) => i.getAttribute("src") === "/brand/avatar.png")!;
+    expect(brand).toHaveClass("size-8");
+    expect(brand).toHaveAttribute("width", "32");
+    expect(screen.getByText("@sanfokafe").closest("p")).toHaveClass("text-body");
+    expect(screen.getByText("Mon-Thurs: 1PM-10PM").closest("p")).toHaveClass("text-body");
+  });
+});
+
 describe("CommentList", () => {
   it("renders comment text literally, never as HTML", () => {
     const { container } = render(<CommentList comments={[comment({ body: "<b>bold</b><script>alert(1)</script>" })]} />);

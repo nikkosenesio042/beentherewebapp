@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { TopNav } from "@/components/ui/TopNav";
 import { citiesOf, filterCafes, pinBorders, sortNewestFirst } from "@/lib/cafes";
 import type { Cafe } from "@/lib/types";
+import { ContactModal } from "@/components/cafe/ContactModal";
 import { CafeDrawer } from "./CafeDrawer";
 import { MapView } from "./MapView";
 
@@ -14,15 +15,15 @@ type Props = {
   mapsApiKey?: string;
   /** The cafe details panel, rendered over the map (Task 6). */
   children?: ReactNode;
-  onContact?: () => void;
 };
 
-export function LandingShell({ cafes, mapsApiKey, children, onContact = () => {} }: Props) {
+export function LandingShell({ cafes, mapsApiKey, children }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const sorted = useMemo(() => sortNewestFirst(cafes), [cafes]);
   const cities = useMemo(() => citiesOf(cafes), [cafes]);
@@ -49,7 +50,7 @@ export function LandingShell({ cafes, mapsApiKey, children, onContact = () => {}
 
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col p-3 md:w-[456px] md:gap-3 md:p-4">
         <div className="pointer-events-auto">
-          <TopNav onContact={onContact} />
+          <TopNav onContact={() => setContactOpen(true)} />
         </div>
         <CafeDrawer
           cafes={visible}
@@ -65,6 +66,7 @@ export function LandingShell({ cafes, mapsApiKey, children, onContact = () => {}
       </div>
 
       {children}
+      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
     </div>
   );
 }

@@ -189,7 +189,7 @@ describe("CafeDetails comment flow", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/comments");
-    expect(JSON.parse(init.body)).toEqual({ cafeId: "cafe-1", nickname: "Zoë", body: "Great place!" });
+    expect(JSON.parse(init.body)).toEqual({ cafeId: "cafe-1", nickname: "Zoë", body: "Great place!", turnstileToken: "" });
     expect(screen.getByText("Thanks! Your comment will be posted once reviewed.")).toHaveClass("text-center");
     const dialog = screen.getByRole("dialog", { name: "Comment Received!" });
     const icon = dialog.querySelector("img")!;

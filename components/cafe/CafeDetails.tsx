@@ -53,7 +53,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
     else router.push("/");
   }
 
-  async function submit(nickname: string) {
+  async function submit(nickname: string, turnstileToken: string) {
     const v = validateComment({ nickname, body: draft });
     if (!v.ok) {
       setError(v.errors.nickname ?? v.errors.body ?? GENERIC_ERROR);
@@ -65,7 +65,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
       const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cafeId: cafe.id, nickname: v.value.nickname, body: v.value.body }),
+        body: JSON.stringify({ cafeId: cafe.id, nickname: v.value.nickname, body: v.value.body, turnstileToken }),
       });
       if (res.status === 201) {
         setNicknameOpen(false);
@@ -74,7 +74,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
         setConfirmOpen(true);
       } else if (res.status === 429) {
         setError("You're posting a bit fast. Please wait a few minutes and try again.");
-      } else if (res.status === 400) {
+      } else if (res.status === 400 || res.status === 403) {
         const data = await res.json().catch(() => ({}));
         const first = data?.errors ? (Object.values(data.errors)[0] as string) : null;
         setError(first ?? GENERIC_ERROR);

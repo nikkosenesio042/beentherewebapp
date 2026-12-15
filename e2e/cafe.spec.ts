@@ -35,7 +35,7 @@ test.describe("on a phone", () => {
     await page.getByRole("textbox", { name: "Nickname" }).fill("Zoë");
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(page.getByRole("dialog", { name: "Comment Received!" })).toBeVisible();
-    expect(posted).toEqual({ cafeId: "cafe-sanfo-coffee", nickname: "Zoë", body: "Can't wait to visit!" });
+    expect(posted).toEqual({ cafeId: "cafe-sanfo-coffee", nickname: "Zoë", body: "Can't wait to visit!", turnstileToken: "" });
   });
 });
 

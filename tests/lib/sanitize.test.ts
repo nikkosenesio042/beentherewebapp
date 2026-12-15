@@ -28,3 +28,17 @@ describe("sanitizeDescription", () => {
     expect(sanitizeDescription('<a href="mailto:a@b.co">m</a>')).toContain('href="mailto:a@b.co"');
   });
 });
+
+import { htmlToText } from "@/lib/sanitize";
+
+describe("htmlToText", () => {
+  it("returns plain text with tags removed and paragraphs separated by a space", () => {
+    expect(htmlToText("<p>A <strong>new</strong> spot ☕</p><p>Second line</p>")).toBe("A new spot ☕ Second line");
+  });
+  it("drops scripts entirely and decodes nothing dangerous into markup", () => {
+    expect(htmlToText("<p>Hi</p><script>alert(1)</script>")).toBe("Hi");
+  });
+  it("returns an empty string for empty html", () => {
+    expect(htmlToText("")).toBe("");
+  });
+});

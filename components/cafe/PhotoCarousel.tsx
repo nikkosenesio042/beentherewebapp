@@ -1,0 +1,89 @@
+"use client";
+
+import { useRef, useState, type KeyboardEvent } from "react";
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import type { CafeImage } from "@/lib/types";
+
+const arrow =
+  "absolute top-1/2 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-neutral-800 shadow md:flex";
+
+export function PhotoCarousel({ images, cafeName }: { images: CafeImage[]; cafeName: string }) {
+  const [index, setIndex] = useState(0);
+  const scroller = useRef<HTMLDivElement>(null);
+  const total = images.length;
+
+  function goTo(i: number) {
+    const next = Math.min(total - 1, Math.max(0, i));
+    setIndex(next);
+    const el = scroller.current;
+    el?.scrollTo?.({ left: next * el.clientWidth, behavior: "smooth" });
+  }
+
+  function onScroll() {
+    const el = scroller.current;
+    if (el && el.clientWidth > 0) setIndex(Math.round(el.scrollLeft / el.clientWidth));
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      goTo(index + 1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      goTo(index - 1);
+    }
+  }
+
+  return (
+    <div
+      role="group"
+      aria-roledescription="carousel"
+      aria-label={`${cafeName} photos`}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      className="relative size-full bg-neutral-900 outline-offset-[-3px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+    >
+      <div
+        ref={scroller}
+        onScroll={onScroll}
+        className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {images.map((image, i) => (
+          <div
+            key={image.id}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${total}`}
+            className="size-full shrink-0 snap-center"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={image.url}
+              alt={`${cafeName} photo ${i + 1} of ${total}`}
+              width={image.width}
+              height={image.height}
+              draggable={false}
+              className="size-full object-cover"
+            />
+          </div>
+        ))}
+      </div>
+      {total > 1 && (
+        <>
+          <p
+            aria-live="polite"
+            className="absolute left-1/2 top-[76px] -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-body-small text-white md:top-4"
+          >
+            {index + 1} / {total}
+          </p>
+          <button type="button" aria-label="Previous photo" onClick={() => goTo(index - 1)} disabled={index === 0} className={`${arrow} left-3 disabled:opacity-40`}>
+            <IconChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Next photo" onClick={() => goTo(index + 1)} disabled={index === total - 1} className={`${arrow} right-3 disabled:opacity-40`}>
+            <IconChevronRight size={20} aria-hidden="true" />
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

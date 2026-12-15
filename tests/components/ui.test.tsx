@@ -181,3 +181,14 @@ describe("Modal", () => {
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
   });
 });
+
+describe("Modal backdrop", () => {
+  it("closes when the dimmed backdrop is clicked but not when the dialog itself is clicked", async () => {
+    const onClose = vi.fn();
+    render(<Modal open onClose={onClose} title="T"><p>inside</p></Modal>);
+    await userEvent.click(screen.getByText("inside"));
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("dialog").parentElement!);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

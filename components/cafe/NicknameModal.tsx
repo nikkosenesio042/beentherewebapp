@@ -1,0 +1,49 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
+
+type Props = {
+  open: boolean;
+  error: string | null;
+  submitting: boolean;
+  onCancel: () => void;
+  onSubmit: (nickname: string) => void;
+};
+
+export function NicknameModal({ open, error, submitting, onCancel, onSubmit }: Props) {
+  const [nickname, setNickname] = useState("");
+  return (
+    <Modal open={open} onClose={onCancel} title="Before you post!">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!submitting) onSubmit(nickname);
+        }}
+      >
+        <p className="mb-4 text-body text-neutral-800">Please enter your nickname before sharing your thoughts!</p>
+        <input
+          aria-label="Nickname"
+          placeholder="Anonymous 7"
+          value={nickname}
+          onChange={(e) => setNickname(e.target.value)}
+          className="mb-2 h-12 w-full rounded-full bg-neutral-50 px-4 text-field text-neutral-800 outline-none placeholder:text-neutral-500"
+        />
+        {error && (
+          <p role="alert" className="mb-2 text-body-small text-orange-700">
+            {error}
+          </p>
+        )}
+        <div className="mt-2 flex gap-3">
+          <Button variant="secondary" className="flex-1" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" className="flex-1" disabled={submitting}>
+            Submit
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

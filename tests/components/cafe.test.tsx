@@ -1,0 +1,182 @@
+import { render, screen, within, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { makeCafe } from "../helpers";
+import type { CafeImage, Comment } from "@/lib/types";
+
+const nav = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => nav }));
+
+import { PhotoCarousel } from "@/components/cafe/PhotoCarousel";
+import { CommentList } from "@/components/cafe/CommentList";
+import { CafeDetails } from "@/components/cafe/CafeDetails";
+
+const img = (n: number): CafeImage => ({ id: `i${n}`, url: `/sample/x-${n}.svg`, position: n, width: 900, height: 1600, isCover: n === 0 });
+const images = [img(0), img(1), img(2)];
+
+describe("PhotoCarousel", () => {
+  it("shows no indicator or controls for a single photo", () => {
+    render(<PhotoCarousel images={[img(0)]} cafeName="Sanfo Coffee" />);
+    expect(screen.getByAltText("Sanfo Coffee photo 1 of 1")).toBeInTheDocument();
+    expect(screen.queryByText(/\d \/ \d/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+  it("gives every photo descriptive alt text and shows the position", () => {
+    render(<PhotoCarousel images={images} cafeName="Sanfo Coffee" />);
+    expect(screen.getByAltText("Sanfo Coffee photo 1 of 3")).toHaveAttribute("src", "/sample/x-0.svg");
+    expect(screen.getByAltText("Sanfo Coffee photo 3 of 3")).toBeInTheDocument();
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+  });
+  it("moves with arrow keys and stops at both ends", async () => {
+    render(<PhotoCarousel images={images} cafeName="Sanfo Coffee" />);
+    const region = screen.getByRole("group", { name: "Sanfo Coffee photos" });
+    region.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
+    expect(screen.getByText("3 / 3")).toBeInTheDocument();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+  });
+  it("has next and previous buttons", async () => {
+    render(<PhotoCarousel images={images} cafeName="Sanfo Coffee" />);
+    await userEvent.click(screen.getByRole("button", { name: "Next photo" }));
+    expect(screen.getByText("2 / 3")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Previous photo" }));
+    expect(screen.getByText("1 / 3")).toBeInTheDocument();
+  });
+});
+
+const comment = (over: Partial<Comment> = {}): Comment => ({ id: "c", cafeId: "x", nickname: "Anonymous1", body: "Nice", createdAt: "2026-01-01T00:00:00Z", ...over });
+
+describe("CommentList", () => {
+  it("renders comment text literally, never as HTML", () => {
+    const { container } = render(<CommentList comments={[comment({ body: "<b>bold</b><script>alert(1)</script>" })]} />);
+    expect(screen.getByText("<b>bold</b><script>alert(1)</script>")).toBeInTheDocument();
+    expect(container.querySelector("b, script")).toBeNull();
+  });
+  it("shows initials for accented and emoji nicknames", () => {
+    render(<CommentList comments={[comment({ id: "1", nickname: "Zoë" }), comment({ id: "2", nickname: "🙂 Kape" })]} />);
+    expect(screen.getByText("ZO")).toBeInTheDocument();
+    expect(screen.getByText("🙂K")).toBeInTheDocument();
+  });
+  it("invites the first comment when empty", () => {
+    render(<CommentList comments={[]} />);
+    expect(screen.getByText("Be the first to comment.")).toBeInTheDocument();
+  });
+});
+
+const cafe = makeCafe({
+  id: "cafe-1", name: "Sanfo Coffee", slug: "sanfo-coffee", address: "32 Mayon St, Mandaluyong",
+  openingHours: "Mon-Thurs: 1PM-10PM", instagramHandle: "@sanfokafe", lat: 14.6, lng: 121.0,
+  descriptionHtml: "<p>A new hangout spot to check out in Mandaluyong!</p><p>Still in soft opening.</p>", images,
+});
+const glimpse = "A new hangout spot to check out in Mandaluyong! Still in soft opening.";
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+  nav.push.mockClear(); nav.back.mockClear(); fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+async function typeAndSend(text: string) {
+  await userEvent.type(screen.getByRole("textbox", { name: "Add a comment" }), text);
+  await userEvent.click(screen.getByRole("button", { name: "Send comment" }));
+}
+
+describe("CafeDetails content", () => {
+  it("shows the name pill, address, hours, handle, description, author and a directions link", () => {
+    render(<CafeDetails cafe={cafe} comments={[comment()]} glimpse={glimpse} />);
+    expect(screen.getAllByText("Sanfo Coffee").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("32 Mayon St, Mandaluyong").length).toBeGreaterThan(0);
+    expect(screen.getByText("Mon-Thurs: 1PM-10PM")).toBeInTheDocument();
+    expect(screen.getByText("@sanfokafe")).toBeInTheDocument();
+    expect(screen.getByText("Still in soft opening.")).toBeInTheDocument();
+    expect(screen.getByText("been there by nik & zel")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Get directions" })).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=14.6,121");
+    expect(screen.getByText("Anonymous1")).toBeInTheDocument();
+  });
+  it("links the privacy note to /privacy", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+    expect(screen.getByText(/By commenting, I agree to been there's/)).toBeInTheDocument();
+  });
+  it("collapses the long content on phones and expands from the handle", async () => {
+    render(<CafeDetails cafe={cafe} comments={[comment()]} glimpse={glimpse} />);
+    expect(screen.getByText("Still in soft opening.").closest("[data-expandable]")).toHaveClass("max-md:hidden");
+    await userEvent.click(screen.getByRole("button", { name: "Expand details" }));
+    expect(screen.getByText("Still in soft opening.").closest("[data-expandable]")).not.toHaveClass("max-md:hidden");
+    expect(screen.getByRole("button", { name: "Collapse details" })).toHaveAttribute("aria-expanded", "true");
+  });
+  it("goes home from the back button when there is no history", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(nav.push).toHaveBeenCalledWith("/");
+  });
+});
+
+describe("CafeDetails comment flow", () => {
+  it("opens the nickname pop-up after Send and keeps the draft when cancelled", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Great place!");
+    const dialog = screen.getByRole("dialog", { name: "Before you post!" });
+    expect(within(dialog).getByText("Please enter your nickname before sharing your thoughts!")).toBeInTheDocument();
+    expect(within(dialog).getByPlaceholderText("Anonymous 7")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Add a comment" })).toHaveValue("Great place!");
+  });
+  it("requires a nickname before posting", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Great place!");
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/nickname/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("posts the comment, clears the field and shows the waiting-for-approval confirmation", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "pending" }), { status: 201 }));
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Great place!");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous 7"), "Zoë");
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Comment received!" })).toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/comments");
+    expect(JSON.parse(init.body)).toEqual({ cafeId: "cafe-1", nickname: "Zoë", body: "Great place!" });
+    expect(screen.getByText("Thanks! Your comment is waiting for approval and will appear once Nik & Zel have reviewed it.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Add a comment" })).toHaveValue("");
+  });
+  it("asks the visitor to wait when rate limited and keeps the pop-up open", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 429 }));
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Again!");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous 7"), "Zoë");
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/wait/i);
+    expect(screen.getByRole("dialog", { name: "Before you post!" })).toBeInTheDocument();
+  });
+  it("shows a friendly error when the network fails", async () => {
+    fetchMock.mockRejectedValue(new Error("offline"));
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Hello");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous 7"), "Zoë");
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/try again/i);
+  });
+  it("does not double-submit on a fast second click", async () => {
+    let resolve!: (r: Response) => void;
+    fetchMock.mockReturnValue(new Promise<Response>((r) => (resolve = r)));
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Once only");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous 7"), "Zoë");
+    const submit = screen.getByRole("button", { name: "Submit" });
+    await userEvent.click(submit);
+    await userEvent.click(submit);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    resolve(new Response("{}", { status: 201 }));
+  });
+});

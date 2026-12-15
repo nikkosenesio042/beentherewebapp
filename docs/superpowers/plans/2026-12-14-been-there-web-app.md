@@ -1,5 +1,7 @@
 # Been There Web App Implementation Plan
 
+> **Amendment 2026-12-15 (owner decision):** Contact Us is now a pop-up with links to Instagram and TikTok — no form and no messages feature. **Skip** the `messages` table (Task 1), `/api/messages` and its tests (Task 3), the messages inbox and `markMessage` (Task 10), and any contact-message wording in the Privacy page (Task 11). Task 7 is done in its new form. Comment moderation is unchanged. See the spec amendment.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the Been There map-first cafe directory (public site plus private admin) exactly as specified in the approved design.

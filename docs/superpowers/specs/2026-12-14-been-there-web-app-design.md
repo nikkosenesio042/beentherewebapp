@@ -1,5 +1,7 @@
 # Been There Web App — Design
 
+> **Amendment 2026-12-15 (owner decision — supersedes anything below about contact messages):** "Contact Us" no longer has a form. It is a pop-up with an illustration, the title "We’d love to hear from you!", a short intro, and two buttons linking to the owners' Instagram and TikTok (`@been.there.nz`). Consequently: no `messages` table, no `POST /api/messages`, no messages inbox in the admin, no contact data collected (the Privacy Policy no longer covers contact messages; Turnstile and rate limiting apply to comments only). Sections 5.4, 6 (messages inbox), 7 (messages table) and the contact items in section 10 are void.
+
 Status: DRAFT, awaiting owner approval
 Date: 2026-12-14
 Owners: Nik & Zel (Been There, a Philippines-based creator duo; "nz" in the handle means Nik & Zel)

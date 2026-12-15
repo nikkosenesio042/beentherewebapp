@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directionsUrl, instagramUrl } from "@/lib/urls";
+import { directionsUrl, instagramUrl, tiktokUrl } from "@/lib/urls";
 
 describe("directionsUrl", () => {
   it("builds a Google Maps directions link to the coordinates", () => {
@@ -14,5 +14,12 @@ describe("instagramUrl", () => {
   });
   it("trims whitespace", () => {
     expect(instagramUrl("  @foam.coffee ")).toBe("https://www.instagram.com/foam.coffee/");
+  });
+});
+
+describe("tiktokUrl", () => {
+  it("builds a profile link with exactly one @", () => {
+    expect(tiktokUrl("been.there.nz")).toBe("https://www.tiktok.com/@been.there.nz");
+    expect(tiktokUrl("@been.there.nz")).toBe("https://www.tiktok.com/@been.there.nz");
   });
 });

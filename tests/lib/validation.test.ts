@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isRateLimited, validateComment, validateMessage } from "@/lib/validation";
+import { isRateLimited, validateComment } from "@/lib/validation";
 
 describe("validateComment", () => {
   it("accepts a normal comment and trims it", () => {
@@ -29,22 +29,6 @@ describe("validateComment", () => {
   it("keeps HTML as literal text (no stripping)", () => {
     const r = validateComment({ nickname: "Zel", body: "<b>hi</b>" });
     expect(r.ok && r.value.body).toBe("<b>hi</b>");
-  });
-});
-
-describe("validateMessage", () => {
-  it("accepts the three topics", () => {
-    for (const topic of ["invite", "recommend", "feedback"]) {
-      expect(validateMessage({ topic, body: "hello" }).ok).toBe(true);
-    }
-  });
-  it("rejects an unknown topic and an empty body", () => {
-    expect(validateMessage({ topic: "other", body: "hello" }).ok).toBe(false);
-    expect(validateMessage({ topic: "feedback", body: "  " }).ok).toBe(false);
-  });
-  it("enforces body up to 1000 characters", () => {
-    expect(validateMessage({ topic: "feedback", body: "a".repeat(1000) }).ok).toBe(true);
-    expect(validateMessage({ topic: "feedback", body: "a".repeat(1001) }).ok).toBe(false);
   });
 });
 

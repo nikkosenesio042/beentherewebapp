@@ -1,4 +1,3 @@
-export type MessageTopic = "invite" | "recommend" | "feedback";
 export type CommentStatus = "pending" | "approved" | "rejected";
 
 export interface CafeImage {
@@ -33,12 +32,4 @@ export interface Comment {
   nickname: string;
   body: string;
   createdAt: string;
-}
-
-export interface ContactMessage {
-  id: string;
-  topic: MessageTopic;
-  body: string;
-  createdAt: string;
-  status: "new" | "handled";
 }

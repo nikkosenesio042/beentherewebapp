@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+
   --animate-drift: drift 14s ease-in-out infinite alternate;
   --animate-steam: steam 4.5s ease-out infinite;
   --animate-wave: wave 3.6s ease-in-out infinite;

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { tokens } from "@/lib/tokens";
 
@@ -27,5 +28,19 @@ describe("design tokens", () => {
       "#8FFFDA", "#00FBB6", "#00D297", "#00AD7C", "#00885F", "#006445",
       "#005139", "#003E2A", "#002B1C", "#001B0F", "#001208",
     ]);
+  });
+});
+
+describe("typography wiring", () => {
+  const css = readFileSync("app/globals.css", "utf8");
+  const layout = readFileSync("app/layout.tsx", "utf8");
+  it("loads Outfit 400 and 600 and exposes it as --font-outfit", () => {
+    expect(layout).toMatch(/Outfit\(/);
+    expect(layout).toMatch(/variable:\s*"--font-outfit"/);
+    expect(layout).toMatch(/weight:\s*\["400",\s*"600"\]/);
+  });
+  it("makes Outfit the site font (--font-sans) and applies it to the body", () => {
+    expect(css).toMatch(/--font-sans:\s*var\(--font-outfit\)/);
+    expect(css).toMatch(/font-family:\s*var\(--font-sans\)/);
   });
 });

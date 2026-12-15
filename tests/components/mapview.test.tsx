@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCafe } from "../helpers";
 
 const calls = vi.hoisted(() => ({
-  fitBounds: vi.fn(), setCenter: vi.fn(), setZoom: vi.fn(), extend: vi.fn(),
+  fitBounds: vi.fn(), setCenter: vi.fn(), setZoom: vi.fn(), panBy: vi.fn(), extend: vi.fn(),
+  mapOptions: [] as Record<string, unknown>[],
   markers: [] as { content: HTMLElement; handlers: Record<string, () => void>; map: unknown }[],
   clusterer: { addMarkers: vi.fn(), clearMarkers: vi.fn() },
   importLibrary: vi.fn(),
@@ -22,7 +23,10 @@ vi.mock("@googlemaps/markerclusterer", () => ({
 import { MapView } from "@/components/landing/MapView";
 import { createPinElement } from "@/components/landing/pinElement";
 
-class FakeMap { fitBounds = calls.fitBounds; setCenter = calls.setCenter; setZoom = calls.setZoom; }
+class FakeMap {
+  fitBounds = calls.fitBounds; setCenter = calls.setCenter; setZoom = calls.setZoom; panBy = calls.panBy;
+  constructor(_el: unknown, o: Record<string, unknown>) { calls.mapOptions.push(o); }
+}
 class FakeBounds { extend = calls.extend; }
 class FakeMarker {
   content: HTMLElement; handlers: Record<string, () => void> = {}; map: unknown;
@@ -33,6 +37,7 @@ class FakeMarker {
 beforeEach(() => {
   Object.values(calls).forEach((v) => typeof v === "function" && "mockClear" in v && v.mockClear());
   calls.markers.length = 0;
+  calls.mapOptions.length = 0;
   calls.importLibrary.mockImplementation(async (name: string) =>
     ({ maps: { Map: FakeMap }, core: { LatLngBounds: FakeBounds }, marker: { AdvancedMarkerElement: FakeMarker } })[name as "maps"]);
 });
@@ -57,14 +62,50 @@ describe("createPinElement", () => {
 });
 
 describe("MapView (Google)", () => {
-  it("loads with the key, creates one marker per cafe and fits bounds once over all of them", async () => {
+  it("loads with the key and creates one marker per cafe", async () => {
     render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(calls.markers).toHaveLength(3));
     expect(calls.setOptions).toHaveBeenCalledWith(expect.objectContaining({ key: "test-key" }));
-    expect(calls.markers).toHaveLength(3);
-    expect(calls.extend).toHaveBeenCalledTimes(3);
-    expect(calls.extend).toHaveBeenCalledWith({ lat: 14.7, lng: 121.2 });
     expect(calls.clusterer.addMarkers).toHaveBeenCalled();
+  });
+  it("starts focused on the latest post (the first cafe), not zoomed out over everything", async () => {
+    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.setCenter).toHaveBeenCalledWith({ lat: 14.5, lng: 121.0 }));
+    expect(calls.setZoom).toHaveBeenCalledWith(15);
+    expect(calls.fitBounds).not.toHaveBeenCalled();
+  });
+  it("nudges the start view so the latest cafe sits above the phone sheet", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.panBy).toHaveBeenCalledWith(0, 105));
+    vi.unstubAllGlobals();
+  });
+  it("nudges the start view so the latest cafe sits beside the sidebar on desktop", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.panBy).toHaveBeenCalledWith(-210, 0));
+    vi.unstubAllGlobals();
+  });
+  it("keeps visitors inside the Philippines", async () => {
+    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.mapOptions).toHaveLength(1));
+    const o = calls.mapOptions[0] as { restriction: { latLngBounds: Record<string, number>; strictBounds: boolean }; minZoom: number };
+    expect(o.restriction.strictBounds).toBe(true);
+    expect(o.restriction.latLngBounds).toEqual({ north: 21.5, south: 4, west: 116, east: 127 });
+    expect(o.minZoom).toBeGreaterThanOrEqual(5);
+    // every sample cafe lies inside the allowed area
+    for (const c of cafes3) {
+      expect(c.lat).toBeGreaterThan(4); expect(c.lat).toBeLessThan(21.5);
+      expect(c.lng).toBeGreaterThan(116); expect(c.lng).toBeLessThan(127);
+    }
+  });
+  it("fits the results after a search or city filter, but only the first view is the latest-post focus", async () => {
+    const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.setCenter).toHaveBeenCalledTimes(1));
+    const two = cafes3.slice(1);
+    rerender(<MapView apiKey="test-key" cafes={two} borders={borders(two)} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+    expect(calls.extend).toHaveBeenCalledTimes(2);
   });
   it("does not fit bounds and does not throw with zero cafes", async () => {
     render(<MapView apiKey="test-key" cafes={[]} borders={{}} onSelect={() => {}} onError={() => {}} />);

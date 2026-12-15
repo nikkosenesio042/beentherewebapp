@@ -15,10 +15,21 @@ export type MapProps = {
 
 let configuredKey: string | null = null;
 const MANILA = { lat: 14.5995, lng: 120.9842 };
+// Visitors can't pan outside the Philippines (a little sea margin around it).
+const PHILIPPINES = { north: 21.5, south: 4, west: 116, east: 127 };
+const FOCUS_ZOOM = 15;
 
 function fitPadding() {
   const desktop = typeof window !== "undefined" && window.matchMedia?.("(min-width: 768px)").matches;
   return desktop ? { top: 60, right: 60, bottom: 60, left: 480 } : { top: 90, right: 30, bottom: 300, left: 30 };
+}
+
+/** Centre on a cafe, shifted so it sits in the visible area beside the sidebar / above the phone sheet. */
+function focusOn(m: google.maps.Map, cafe: Cafe) {
+  const pad = fitPadding();
+  m.setCenter({ lat: cafe.lat, lng: cafe.lng });
+  m.setZoom(FOCUS_ZOOM);
+  m.panBy(-(pad.left - pad.right) / 2 || 0, -(pad.top - pad.bottom) / 2 || 0);
 }
 
 export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProps & { apiKey: string }) {
@@ -26,6 +37,7 @@ export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProp
   const map = useRef<google.maps.Map | null>(null);
   const clusterer = useRef<MarkerClusterer | null>(null);
   const markers = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
+  const startViewDone = useRef(false);
   const latest = useRef({ cafes, borders, onSelect, onError });
   useEffect(() => {
     latest.current = { cafes, borders, onSelect, onError };
@@ -57,6 +69,8 @@ export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProp
           disableDefaultUI: true,
           clickableIcons: false,
           gestureHandling: "greedy",
+          minZoom: 5,
+          restriction: { latLngBounds: PHILIPPINES, strictBounds: true },
         });
         const m = map.current;
 
@@ -80,9 +94,12 @@ export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProp
         });
         clusterer.current.addMarkers(markers.current);
 
-        if (list.length === 1) {
-          m.setCenter({ lat: list[0].lat, lng: list[0].lng });
-          m.setZoom(15);
+        if (list.length > 0 && !startViewDone.current) {
+          // First view: the latest post (the list is newest first).
+          startViewDone.current = true;
+          focusOn(m, list[0]);
+        } else if (list.length === 1) {
+          focusOn(m, list[0]);
         } else if (list.length > 1) {
           const bounds = new LatLngBounds();
           list.forEach((c) => bounds.extend({ lat: c.lat, lng: c.lng }));

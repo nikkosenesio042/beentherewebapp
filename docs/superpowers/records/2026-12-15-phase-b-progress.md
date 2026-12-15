@@ -25,3 +25,9 @@
 
 ## Still open from owner
 TikTok handle (assumed `@been.there.nz`); 3:4 vs 4:5 portrait ratio; a few small pop-up styling confirmations.
+
+## Update — real Google Map live
+- Owner created the Maps key + Map ID and added both in Vercel (variables must exist for Production/Preview and need a rebuild without cache). Real map confirmed on the production link.
+- Map now limited to the Philippines (bounds N21.5 S4 W116 E127, strict, min zoom 5) and opens focused on the latest cafe (zoom 15, offset to clear the sidebar/phone sheet). Search/city filters still fit the results.
+- Verified read-only with the public key: Supabase tables exist, public reads work (empty so far), `admins` is not readable by the public — migration applied correctly.
+- Still to do on the map: optional Google Cloud map style (brand colours, hide business pins) — console only, no code.

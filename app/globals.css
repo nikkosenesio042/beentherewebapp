@@ -1,6 +1,18 @@
 @import "tailwindcss";
 
 @theme {
+  --animate-drift: drift 12s ease-in-out infinite alternate;
+  --animate-steam: steam 5s ease-out infinite;
+  @keyframes drift {
+    from { transform: translate3d(-1.2%, 0.6%, 0) scale(1.05); }
+    to { transform: translate3d(1.2%, -0.8%, 0) scale(1.07); }
+  }
+  @keyframes steam {
+    0% { opacity: 0; transform: translateY(0) scale(0.8); }
+    25% { opacity: 0.55; }
+    100% { opacity: 0; transform: translateY(-34px) scale(1.5); }
+  }
+
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 
   --color-orange-50: #ffeeee;

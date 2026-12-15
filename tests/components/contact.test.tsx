@@ -26,6 +26,17 @@ describe("ContactModal", () => {
       screen.getByText("If you’d like to invite us, recommend a place, or give feedback about our site, reach out to us on our socials."),
     ).toHaveClass("text-center");
   });
+  it("moves gently, and only when the visitor allows motion", () => {
+    render(<ContactModal open onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog", { name: TITLE });
+    expect(dialog.querySelector("img")).toHaveClass("motion-safe:animate-drift");
+    const wisps = dialog.querySelectorAll("[data-steam]");
+    expect(wisps.length).toBe(2);
+    wisps.forEach((w) => {
+      expect(w).toHaveAttribute("aria-hidden", "true");
+      expect(w).toHaveClass("hidden", "motion-safe:block", "motion-safe:animate-steam");
+    });
+  });
   it("links to Instagram and TikTok in a new tab, with 20px icons", () => {
     render(<ContactModal open onClose={() => {}} />);
     const ig = screen.getByRole("link", { name: "Check us out on Instagram" });

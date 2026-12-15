@@ -24,7 +24,7 @@ function fitPadding() {
   return desktop ? { top: 60, right: 60, bottom: 60, left: 480 } : { top: 90, right: 30, bottom: 300, left: 30 };
 }
 
-/** Centre on a cafe, shifted so it sits in the visible area beside the sidebar / above the phone sheet. */
+/** Centre on a single cafe, shifted so it sits in the visible area beside the sidebar / above the phone sheet. */
 function focusOn(m: google.maps.Map, cafe: Cafe) {
   const pad = fitPadding();
   m.setCenter({ lat: cafe.lat, lng: cafe.lng });
@@ -37,7 +37,6 @@ export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProp
   const map = useRef<google.maps.Map | null>(null);
   const clusterer = useRef<MarkerClusterer | null>(null);
   const markers = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
-  const startViewDone = useRef(false);
   const latest = useRef({ cafes, borders, onSelect, onError });
   useEffect(() => {
     latest.current = { cafes, borders, onSelect, onError };
@@ -94,11 +93,7 @@ export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProp
         });
         clusterer.current.addMarkers(markers.current);
 
-        if (list.length > 0 && !startViewDone.current) {
-          // First view: the latest post (the list is newest first).
-          startViewDone.current = true;
-          focusOn(m, list[0]);
-        } else if (list.length === 1) {
+        if (list.length === 1) {
           focusOn(m, list[0]);
         } else if (list.length > 1) {
           const bounds = new LatLngBounds();

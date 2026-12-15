@@ -68,22 +68,18 @@ describe("MapView (Google)", () => {
     expect(calls.setOptions).toHaveBeenCalledWith(expect.objectContaining({ key: "test-key" }));
     expect(calls.clusterer.addMarkers).toHaveBeenCalled();
   });
-  it("starts focused on the latest post (the first cafe), not zoomed out over everything", async () => {
+  it("starts with every pin in view (fits bounds once over all cafes)", async () => {
     render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.setCenter).toHaveBeenCalledWith({ lat: 14.5, lng: 121.0 }));
-    expect(calls.setZoom).toHaveBeenCalledWith(15);
-    expect(calls.fitBounds).not.toHaveBeenCalled();
+    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+    expect(calls.extend).toHaveBeenCalledTimes(3);
+    expect(calls.extend).toHaveBeenCalledWith({ lat: 14.7, lng: 121.2 });
+    expect(calls.setZoom).not.toHaveBeenCalled();
   });
-  it("nudges the start view so the latest cafe sits above the phone sheet", async () => {
+  it("a single cafe is centred above the phone sheet instead of zooming bounds to a point", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
-    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+    const one = [makeCafe({ lat: 14.58, lng: 121.04 })];
+    render(<MapView apiKey="test-key" cafes={one} borders={borders(one)} onSelect={() => {}} onError={() => {}} />);
     await waitFor(() => expect(calls.panBy).toHaveBeenCalledWith(0, 105));
-    vi.unstubAllGlobals();
-  });
-  it("nudges the start view so the latest cafe sits beside the sidebar on desktop", async () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
-    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.panBy).toHaveBeenCalledWith(-210, 0));
     vi.unstubAllGlobals();
   });
   it("keeps visitors inside the Philippines", async () => {
@@ -99,13 +95,12 @@ describe("MapView (Google)", () => {
       expect(c.lng).toBeGreaterThan(116); expect(c.lng).toBeLessThan(127);
     }
   });
-  it("fits the results after a search or city filter, but only the first view is the latest-post focus", async () => {
+  it("fits the results again after a search or city filter", async () => {
     const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.setCenter).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
     const two = cafes3.slice(1);
     rerender(<MapView apiKey="test-key" cafes={two} borders={borders(two)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
-    expect(calls.extend).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(2));
   });
   it("does not fit bounds and does not throw with zero cafes", async () => {
     render(<MapView apiKey="test-key" cafes={[]} borders={{}} onSelect={() => {}} onError={() => {}} />);

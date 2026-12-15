@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { Cafe } from "@/lib/types";
 
-// The row icons are emoji, as drawn in the supplied Components Guide.
+// Row icons are the owners' supplied 3D icons (public/icons).
 function Row({ icon, children }: { icon: string; children: string }) {
   return (
     <p className="flex items-center gap-1.5 text-body-small text-neutral-800">
-      <span aria-hidden="true" className="w-4 shrink-0 text-center text-[12px] leading-none">{icon}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={icon} alt="" width={16} height={16} className="size-4 shrink-0" />
       <span className="truncate">{children}</span>
     </p>
   );
@@ -19,14 +20,14 @@ export function CafeCard({ cafe, href, className = "" }: { cafe: Cafe; href: str
         src={cafe.coverImageUrl}
         alt={`${cafe.name} cover photo`}
         width={80}
-        height={80}
-        className="size-20 shrink-0 rounded-xl object-cover"
+        height={107}
+        className="aspect-[3/4] w-20 shrink-0 rounded-xl object-cover"
       />
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         <h2 className="truncate text-h1 text-brand-green">{cafe.name}</h2>
-        <Row icon="📍">{cafe.address}</Row>
-        <Row icon="🕒">{cafe.openingHours}</Row>
-        <Row icon="📸">{cafe.instagramHandle}</Row>
+        <Row icon="/icons/location.webp">{cafe.address}</Row>
+        <Row icon="/icons/clock.webp">{cafe.openingHours}</Row>
+        <Row icon="/icons/social.webp">{cafe.instagramHandle}</Row>
       </div>
     </Link>
   );

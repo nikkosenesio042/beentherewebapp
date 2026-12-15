@@ -49,6 +49,11 @@ describe("createPinElement", () => {
     expect(orange.style.borderColor).toBe("rgb(255, 96, 0)");
     expect(createPinElement(c, "green").style.borderColor).toBe("rgb(3, 97, 71)");
   });
+  it("is a 3:4 portrait thumbnail", () => {
+    const el = createPinElement(makeCafe(), "orange");
+    expect(el.style.width).toBe("42px");
+    expect(el.style.height).toBe("56px");
+  });
 });
 
 describe("MapView (Google)", () => {

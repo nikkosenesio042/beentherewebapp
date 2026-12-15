@@ -96,6 +96,13 @@ describe("CafeDetails content", () => {
     expect(screen.getByRole("link", { name: "Get directions" })).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=14.6,121");
     expect(screen.getByText("Anonymous1")).toBeInTheDocument();
   });
+  it("puts no name overlay on the photo (owners add the name in the image) and uses the supplied icons", () => {
+    const { container } = render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByAltText("been there")).toBeNull();
+    const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
+    expect(srcs).toEqual(expect.arrayContaining(["/icons/location.webp", "/icons/clock.webp", "/icons/social.webp"]));
+  });
   it("links the privacy note to /privacy", () => {
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
     expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");

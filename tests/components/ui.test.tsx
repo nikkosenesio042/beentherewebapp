@@ -56,7 +56,8 @@ describe("TopNav", () => {
     expect(logo).toHaveAttribute("src", "/brand/logo-horizontal.svg");
     expect(logo).toHaveAttribute("height", "20");
     const btn = screen.getByRole("button", { name: /Contact Us/ });
-    expect(btn).toHaveClass("bg-orange-500", "h-8");
+    expect(btn).toHaveClass("bg-orange-500", "h-12", "text-[16px]");
+    expect(btn.querySelector("img")).toHaveAttribute("src", "/icons/wave.webp");
     await userEvent.click(btn);
     expect(onContact).toHaveBeenCalledTimes(1);
   });
@@ -88,6 +89,18 @@ describe("CafeCard", () => {
     expect(screen.getByText("@sanfokafe")).toBeInTheDocument();
     expect(link).toHaveClass("bg-neutral-50");
     expect(screen.getByAltText("Sanfo Coffee cover photo")).toHaveAttribute("src", cafe.coverImageUrl);
+  });
+  it("uses a standard 3:4 portrait thumbnail", () => {
+    render(<CafeCard cafe={makeCafe({ name: "P" })} href="/x" />);
+    const img = screen.getByAltText("P cover photo");
+    expect(img).toHaveClass("aspect-[3/4]");
+    expect(img).not.toHaveClass("size-20");
+  });
+  it("spaces title, location, hours and social 12px apart and uses the supplied icons", () => {
+    const { container } = render(<CafeCard cafe={makeCafe({ name: "G" })} href="/x" />);
+    expect(screen.getByRole("heading", { name: "G" }).parentElement).toHaveClass("flex", "flex-col", "gap-3");
+    const srcs = [...container.querySelectorAll("a img")].map((i) => i.getAttribute("src"));
+    expect(srcs).toEqual(expect.arrayContaining(["/icons/location.webp", "/icons/clock.webp", "/icons/social.webp"]));
   });
 });
 

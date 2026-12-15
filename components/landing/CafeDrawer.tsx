@@ -4,6 +4,7 @@ import { CafeCard } from "@/components/ui/CafeCard";
 import { Chip } from "@/components/ui/Chip";
 import { SearchField } from "@/components/ui/SearchField";
 import { SheetHandle } from "@/components/ui/SheetHandle";
+import { useSheetSwipe } from "@/components/ui/useSheetSwipe";
 import type { Cafe } from "@/lib/types";
 
 type Props = {
@@ -20,10 +21,12 @@ type Props = {
 
 // Bottom sheet below 768px, left sidebar panel from 768px up.
 export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQuery, expanded, onToggle }: Props) {
+  const swipe = useSheetSwipe(onToggle);
   return (
     <section
+      {...swipe}
       aria-label="Cafes"
-      className={`pointer-events-auto flex flex-col bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.16)] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-3xl md:min-h-0 md:flex-1 md:rounded-3xl md:shadow-[0_2px_16px_rgba(0,0,0,0.16)] ${expanded ? "max-md:top-[72px]" : ""}`}
+      className={`pointer-events-auto flex flex-col bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.16)] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-3xl md:min-h-0 md:flex-1 md:rounded-3xl md:shadow-[0_2px_16px_rgba(0,0,0,0.16)] ${expanded ? "max-md:top-[80px]" : ""}`}
     >
       <SheetHandle expanded={expanded} onToggle={onToggle} expandLabel="Expand cafe list" collapseLabel="Collapse cafe list" />
 
@@ -38,7 +41,7 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
             ))}
           </div>
         )}
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <div data-sheet-scroll className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           {totalCount === 0 && <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes yet. Check back soon!</p>}
           {totalCount > 0 && cafes.length === 0 && (
             <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes match your search.</p>

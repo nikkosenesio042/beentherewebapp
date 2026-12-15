@@ -7,6 +7,7 @@ import { CommentField } from "@/components/ui/CommentField";
 import { PageIndicator } from "@/components/ui/PageIndicator";
 import { RoundFrame } from "@/components/ui/RoundFrame";
 import { SheetHandle } from "@/components/ui/SheetHandle";
+import { useSheetSwipe } from "@/components/ui/useSheetSwipe";
 import { directionsUrl } from "@/lib/urls";
 import { validateComment } from "@/lib/validation";
 import type { Cafe, Comment } from "@/lib/types";
@@ -25,11 +26,12 @@ type Props = {
 
 const GENERIC_ERROR = "Something went wrong. Please check your connection and try again.";
 
-// The row icons are emoji, as drawn in the supplied mockups.
+// Row icons are the owners' supplied 3D icons (public/icons).
 function InfoRow({ icon, children }: { icon: string; children: string }) {
   return (
     <p className="flex items-start gap-1.5 text-body-small text-neutral-800">
-      <span aria-hidden="true" className="w-4 shrink-0 text-center text-[12px] leading-[1.6]">{icon}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={icon} alt="" width={16} height={16} className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </p>
   );
@@ -38,6 +40,7 @@ function InfoRow({ icon, children }: { icon: string; children: string }) {
 export function CafeDetails({ cafe, comments, glimpse }: Props) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
+  const swipe = useSheetSwipe(setExpanded);
   const [draft, setDraft] = useState("");
   const [nicknameOpen, setNicknameOpen] = useState(false);
   const [nicknameKey, setNicknameKey] = useState(0);
@@ -100,21 +103,15 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
         >
           <div className="relative max-md:absolute max-md:inset-0 md:h-full">
             <PhotoCarousel images={cafe.images} cafeName={cafe.name} />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/70" />
-            <div className="pointer-events-none absolute inset-x-6 bottom-[250px] flex flex-col items-center gap-2 text-center text-white md:bottom-8">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/avatar.png" alt="been there" width={48} height={48} className="size-12 rounded-full" />
-              <h1 className="text-h1">{cafe.name}</h1>
-              <p className="text-body-small">{cafe.address}</p>
-            </div>
           </div>
 
           <section
+            {...swipe}
             aria-label="Cafe details"
             className={`flex flex-col bg-white max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:rounded-t-3xl md:min-h-0 ${expanded ? "max-md:top-[72px]" : ""}`}
           >
             <SheetHandle expanded={expanded} onToggle={setExpanded} expandLabel="Expand details" collapseLabel="Collapse details" />
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 max-md:pt-1 md:pt-4">
+            <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto px-4 max-md:pt-1 md:pt-4">
               <div className="mb-2 flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/brand/avatar.png" alt="" width={24} height={24} className="size-6 rounded-full" />
@@ -127,9 +124,9 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
                   dangerouslySetInnerHTML={{ __html: cafe.descriptionHtml }}
                 />
                 <div className="mb-3 flex flex-col gap-1">
-                  <InfoRow icon="📍">{cafe.address}</InfoRow>
-                  <InfoRow icon="⏰">{cafe.openingHours}</InfoRow>
-                  <InfoRow icon="🌐">{cafe.instagramHandle}</InfoRow>
+                  <InfoRow icon="/icons/location.webp">{cafe.address}</InfoRow>
+                  <InfoRow icon="/icons/clock.webp">{cafe.openingHours}</InfoRow>
+                  <InfoRow icon="/icons/social.webp">{cafe.instagramHandle}</InfoRow>
                 </div>
                 <hr className="border-neutral-200" />
                 <CommentList comments={comments} />

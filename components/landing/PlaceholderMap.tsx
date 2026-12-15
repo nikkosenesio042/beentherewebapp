@@ -40,7 +40,7 @@ export function PlaceholderMap({
         </g>
       </svg>
       {/* Pins live in the area not covered by the drawer/sidebar, like the real map's fit padding. */}
-      <div className="absolute inset-x-0 bottom-[300px] top-[80px] md:inset-y-0 md:left-[456px] md:right-0 md:top-0 md:bottom-0">
+      <div className="absolute inset-x-0 bottom-[300px] top-[88px] md:inset-y-0 md:left-[456px] md:right-0 md:top-0 md:bottom-0">
         {cafes.map((c) => (
           <button
             key={c.id}
@@ -52,7 +52,7 @@ export function PlaceholderMap({
               top: `${pos[c.id].y}%`,
               borderColor: pinBorderColor(borders[c.id] ?? "orange"),
             }}
-            className="absolute size-11 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-[3px] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
+            className="absolute h-14 w-[42px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-[3px] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -65,7 +65,7 @@ export function PlaceholderMap({
       </div>
       <p
         aria-hidden="true"
-        className="absolute right-3 top-[72px] rounded-full bg-white/80 px-3 py-1 text-body-small text-neutral-500 md:top-4"
+        className="absolute right-3 top-[80px] rounded-full bg-white/80 px-3 py-1 text-body-small text-neutral-500 md:top-4"
       >
         Placeholder map
       </p>

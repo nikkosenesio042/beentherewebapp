@@ -9,7 +9,7 @@ export const pinBorderColor = (border: PinBorder) => (border === "orange" ? toke
 export function createPinElement(cafe: Cafe, border: PinBorder): HTMLElement {
   const el = document.createElement("div");
   Object.assign(el.style, {
-    width: "44px", height: "44px", borderRadius: "12px", overflow: "hidden", background: "#fff",
+    width: "42px", height: "56px", borderRadius: "12px", overflow: "hidden", background: "#fff",
     borderWidth: "3px", borderStyle: "solid", borderColor: pinBorderColor(border),
     boxShadow: "0 2px 8px rgba(0,0,0,0.3)", cursor: "pointer",
   });

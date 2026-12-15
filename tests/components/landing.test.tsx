@@ -1,4 +1,4 @@
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { render, screen, within, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCafe } from "../helpers";
@@ -86,5 +86,34 @@ describe("LandingShell", () => {
   it("renders children (the cafe details panel) over the map", () => {
     render(<LandingShell cafes={cafes} mapsApiKey=""><div>details panel</div></LandingShell>);
     expect(screen.getByText("details panel")).toBeInTheDocument();
+  });
+});
+
+describe("drawer swipe anywhere", () => {
+  const swipe = (el: Element, from: number, to: number) => {
+    fireEvent.touchStart(el, { touches: [{ clientY: from }] });
+    fireEvent.touchEnd(el, { changedTouches: [{ clientY: to }] });
+  };
+  it("expands on an upward swipe over a card and collapses on a downward swipe", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const card = screen.getAllByRole("heading", { level: 2 })[0];
+    swipe(card, 500, 300);
+    expect(screen.getByRole("button", { name: "Collapse cafe list" })).toBeInTheDocument();
+    swipe(card, 300, 500);
+    expect(screen.getByRole("button", { name: "Expand cafe list" })).toBeInTheDocument();
+  });
+  it("ignores tiny movements", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    swipe(screen.getAllByRole("heading", { level: 2 })[0], 500, 480);
+    expect(screen.getByRole("button", { name: "Expand cafe list" })).toBeInTheDocument();
+  });
+  it("lets a scrolled list scroll instead of collapsing the drawer", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const card = screen.getAllByRole("heading", { level: 2 })[0];
+    swipe(card, 500, 300);
+    const scroller = card.closest("[data-sheet-scroll]") as HTMLElement;
+    scroller.scrollTop = 80;
+    swipe(card, 300, 500);
+    expect(screen.getByRole("button", { name: "Collapse cafe list" })).toBeInTheDocument();
   });
 });

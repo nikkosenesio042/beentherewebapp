@@ -4,9 +4,9 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "re
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode };
+type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode; titleClassName?: string };
 
-export function Modal({ open, onClose, title, children }: Props) {
+export function Modal({ open, onClose, title, children, titleClassName = "mb-3 text-h1 text-neutral-800" }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -60,7 +60,7 @@ export function Modal({ open, onClose, title, children }: Props) {
         tabIndex={-1}
         className="w-full max-w-sm rounded-3xl bg-white p-6 outline-none"
       >
-        <h2 id={titleId} className="mb-3 text-h1 text-neutral-800">{title}</h2>
+        <h2 id={titleId} className={titleClassName}>{title}</h2>
         {children}
       </div>
     </div>

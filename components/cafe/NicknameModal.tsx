@@ -15,20 +15,20 @@ type Props = {
 export function NicknameModal({ open, error, submitting, onCancel, onSubmit }: Props) {
   const [nickname, setNickname] = useState("");
   return (
-    <Modal open={open} onClose={onCancel} title="Before you post!">
+    <Modal open={open} onClose={onCancel} title="Before you post!" titleClassName="mb-1 text-center text-h1 text-green-500">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (!submitting) onSubmit(nickname);
         }}
       >
-        <p className="mb-4 text-body text-neutral-800">Please enter your nickname before sharing your thoughts!</p>
+        <p className="mb-4 text-center text-body text-neutral-800">Please enter your nickname before sharing your thoughts!</p>
         <input
           aria-label="Nickname"
           placeholder="Anonymous 7"
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
-          className="mb-2 h-12 w-full rounded-full bg-neutral-50 px-4 text-field text-neutral-800 outline-none placeholder:text-neutral-500"
+          className="mb-2 h-12 w-full rounded-full bg-neutral-50 px-4 text-body text-neutral-800 outline-none placeholder:text-neutral-500"
         />
         {error && (
           <p role="alert" className="mb-2 text-body-small text-orange-700">

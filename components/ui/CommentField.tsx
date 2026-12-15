@@ -18,7 +18,7 @@ export function CommentField({ value, onChange, onSend }: Props) {
         placeholder="Add a comment......."
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`min-w-0 flex-1 bg-transparent text-field outline-none placeholder:text-neutral-500 ${active ? "text-neutral-800" : "text-neutral-500"}`}
+        className={`min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-neutral-500 ${active ? "text-neutral-800" : "text-neutral-500"}`}
       />
       <button
         type="submit"

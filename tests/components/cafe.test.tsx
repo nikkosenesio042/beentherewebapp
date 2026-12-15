@@ -49,6 +49,21 @@ describe("PhotoCarousel", () => {
 
 const comment = (over: Partial<Comment> = {}): Comment => ({ id: "c", cafeId: "x", nickname: "Anonymous1", body: "Nice", createdAt: "2026-01-01T00:00:00Z", ...over });
 
+describe("field typography and nickname pop-up", () => {
+  it("comment and nickname fields use Body regular, and the pop-up heading is green-500, centered, 4px above its text", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    const comment = screen.getByRole("textbox", { name: "Add a comment" });
+    expect(comment).toHaveClass("text-body");
+    await userEvent.type(comment, "Hi");
+    await userEvent.click(screen.getByRole("button", { name: "Send comment" }));
+    const dialog = screen.getByRole("dialog", { name: "Before you post!" });
+    expect(within(dialog).getByRole("textbox", { name: "Nickname" })).toHaveClass("text-body");
+    const title = within(dialog).getByRole("heading", { name: "Before you post!" });
+    expect(title).toHaveClass("text-green-500", "text-center", "mb-1");
+    expect(within(dialog).getByText("Please enter your nickname before sharing your thoughts!")).toHaveClass("text-center");
+  });
+});
+
 describe("CommentList typography", () => {
   it("uses a 32px initials circle, H2 nickname, Body text and a 4px gap between them", () => {
     const { container } = render(<CommentList comments={[comment({ nickname: "Zoë", body: "Hello there" })]} />);

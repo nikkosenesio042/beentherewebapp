@@ -11,7 +11,7 @@ export function SearchField({ value, onChange }: { value: string; onChange: (val
         placeholder="Search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-w-0 flex-1 bg-transparent text-field text-neutral-800 placeholder:text-neutral-500 outline-none"
+        className="min-w-0 flex-1 bg-transparent text-body text-neutral-800 placeholder:text-neutral-500 outline-none"
       />
     </div>
   );

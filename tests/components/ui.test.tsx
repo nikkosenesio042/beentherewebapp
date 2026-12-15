@@ -72,6 +72,10 @@ describe("SearchField", () => {
     await userEvent.type(input, "a");
     expect(onChange).toHaveBeenCalledWith("a");
   });
+  it("types in Body regular 14/16", () => {
+    render(<SearchField value="" onChange={() => {}} />);
+    expect(screen.getByRole("searchbox", { name: "Search cafes" })).toHaveClass("text-body");
+  });
 });
 
 describe("CafeCard", () => {

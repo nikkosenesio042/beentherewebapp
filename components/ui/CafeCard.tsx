@@ -23,7 +23,7 @@ export function CafeCard({ cafe, href, className = "" }: { cafe: Cafe; href: str
         height={107}
         className="aspect-[3/4] w-20 shrink-0 rounded-xl object-cover"
       />
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <h2 className="truncate text-h1 text-brand-green">{cafe.name}</h2>
         <Row icon="/icons/location.webp">{cafe.address}</Row>
         <Row icon="/icons/clock.webp">{cafe.openingHours}</Row>

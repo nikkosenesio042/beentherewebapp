@@ -13,7 +13,7 @@ export function RoundFrame(props: Props) {
   if (props.kind === "back") {
     return (
       <button type="button" aria-label="Back" onClick={props.onClick} className={frame}>
-        <IconArrowLeft size={16} className="text-orange-500" aria-hidden="true" />
+        <IconArrowLeft size={24} className="text-orange-500" aria-hidden="true" />
       </button>
     );
   }
@@ -25,7 +25,7 @@ export function RoundFrame(props: Props) {
       aria-label="Get directions"
       className={frame}
     >
-      <IconDirectionSign size={16} className="text-orange-500" aria-hidden="true" />
+      <IconDirectionSign size={24} className="text-orange-500" aria-hidden="true" />
     </a>
   );
 }

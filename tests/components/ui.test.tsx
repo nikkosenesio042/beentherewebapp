@@ -96,9 +96,9 @@ describe("CafeCard", () => {
     expect(img).toHaveClass("aspect-[3/4]");
     expect(img).not.toHaveClass("size-20");
   });
-  it("spaces title, location, hours and social 12px apart and uses the supplied icons", () => {
+  it("spaces title, location, hours and social 8px apart and uses the supplied icons", () => {
     const { container } = render(<CafeCard cafe={makeCafe({ name: "G" })} href="/x" />);
-    expect(screen.getByRole("heading", { name: "G" }).parentElement).toHaveClass("flex", "flex-col", "gap-3");
+    expect(screen.getByRole("heading", { name: "G" }).parentElement).toHaveClass("flex", "flex-col", "gap-2");
     const srcs = [...container.querySelectorAll("a img")].map((i) => i.getAttribute("src"));
     expect(srcs).toEqual(expect.arrayContaining(["/icons/location.webp", "/icons/clock.webp", "/icons/social.webp"]));
   });
@@ -117,6 +117,12 @@ describe("PageIndicator and RoundFrame", () => {
     expect(b).toHaveClass("size-12", "rounded-full");
     await userEvent.click(b);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+  it("back and directions icons are 24px", () => {
+    const { container, rerender } = render(<RoundFrame kind="back" onClick={() => {}} />);
+    expect(container.querySelector("svg")).toHaveAttribute("width", "24");
+    rerender(<RoundFrame kind="directions" href="/x" />);
+    expect(container.querySelector("svg")).toHaveAttribute("width", "24");
   });
   it("directions frame links to the Google Maps directions url in a new tab", () => {
     const href = directionsUrl(14.6, 121.0);

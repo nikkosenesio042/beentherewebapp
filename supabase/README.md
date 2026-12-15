@@ -1,0 +1,16 @@
+# Database (Supabase)
+
+`migrations/0001_init.sql` creates everything the site needs: cafes, photos, comments, the admin list, the security rules and the public `cafe-images` photo bucket.
+
+## Apply it (once per Supabase project)
+1. Open your project at supabase.com → **SQL Editor** → **New query**.
+2. Paste the whole of `migrations/0001_init.sql` and press **Run**. It should finish with "Success".
+3. Add the first admin (replace with the real email, lower case) in a new query:
+   `insert into public.admins (email) values ('you@example.com');`
+
+## Security in one paragraph
+Visitors can only **read** published cafes, their photos and approved comments. They cannot insert, update or delete anything. New comments are written by our server only, after the bot check and rate limit, and always arrive as *pending*. Only signed-in people listed in `admins` can manage cafes, photos and comments.
+
+## Test the rules
+- `npm run test:db` — runs the migration and 30-odd checks on a throwaway local Postgres (needs Postgres tools and a running server via the usual `PG*` variables). No Supabase account needed.
+- `npm run test:integration` — the same promises against a real Supabase project (use a dev project). Skips itself if the keys are not set.

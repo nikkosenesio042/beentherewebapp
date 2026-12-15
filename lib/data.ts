@@ -14,5 +14,5 @@ export async function getCafeBySlug(slug: string): Promise<Cafe | null> {
 export async function getApprovedComments(cafeId: string): Promise<Comment[]> {
   return fixtureComments
     .filter((c) => c.cafeId === cafeId && c.status === "approved")
-    .map(({ status: _status, ...comment }) => comment);
+    .map((c) => ({ id: c.id, cafeId: c.cafeId, nickname: c.nickname, body: c.body, createdAt: c.createdAt }));
 }

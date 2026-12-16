@@ -143,7 +143,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
               <CommentField value={draft} onChange={setDraft} onSend={() => { setError(null); setNicknameOpen(true); }} />
               <p className="py-2 text-center text-body-small text-neutral-800">
                 By commenting, I agree to been there&apos;s{" "}
-                <Link href="/privacy" className="font-semibold text-orange-500">Privacy Policy</Link>.
+                <Link href="/privacy" className="font-semibold text-orange-700 underline">Privacy Policy</Link>.
               </p>
             </div>
           </section>

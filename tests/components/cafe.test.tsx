@@ -29,7 +29,7 @@ describe("PhotoCarousel", () => {
   });
   it("moves with arrow keys and stops at both ends", async () => {
     render(<PhotoCarousel images={images} cafeName="Sanfo Coffee" />);
-    const region = screen.getByRole("group", { name: "Sanfo Coffee photos" });
+    const region = screen.getByRole("region", { name: /Sanfo Coffee photos/ });
     region.focus();
     await userEvent.keyboard("{ArrowLeft}");
     expect(screen.getByText("1 / 3")).toBeInTheDocument();

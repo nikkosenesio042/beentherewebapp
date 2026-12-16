@@ -122,4 +122,10 @@ describe("POST /api/comments in sample mode (no Supabase configured)", () => {
     expect((await post({ ...valid, cafeId: "sample-cafe-id", body: " " })).status).toBe(400);
     expect(state.inserted).toEqual([]);
   });
+  it("on the production site it must not pretend to accept a comment (503, nothing stored)", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    const res = await post({ ...valid, cafeId: "sample-cafe-id" });
+    expect(res.status).toBe(503);
+    expect(state.inserted).toEqual([]);
+  });
 });

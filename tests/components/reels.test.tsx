@@ -10,7 +10,21 @@ import { ReelChips } from "@/components/cafe/ReelChips";
 const TT = "https://www.tiktok.com/@been.there.nz/video/123";
 const IG = "https://www.instagram.com/reel/Cabc123/";
 
+/** White text over a black scrim of the given opacity, worst case: a pure white photo underneath. */
+function contrastOverWhite(alpha: number) {
+  const bg = Math.round(255 * (1 - alpha));
+  const lin = (c: number) => ((c / 255) ** 2.2);
+  return (1 + 0.05) / (lin(bg) + 0.05);
+}
+
 describe("ReelChips", () => {
+  it("keeps white text readable (4.5:1) even over a pure white photo", () => {
+    const { container } = render(<ReelChips tiktokUrl={TT} instagramUrl={IG} placement="desktop" />);
+    const cls = container.querySelector("a")!.className;
+    const alpha = Number(/bg-black\/(\d+)/.exec(cls)?.[1]) / 100;
+    expect(contrastOverWhite(alpha)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("reads 'Watch it on' followed by the platform's logo (no platform name in the visible text), on phone and desktop", () => {
     for (const placement of ["phone", "desktop"] as const) {
       const { container, unmount } = render(<ReelChips tiktokUrl={TT} instagramUrl={IG} placement={placement} />);

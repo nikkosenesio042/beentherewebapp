@@ -24,7 +24,7 @@ export function CommentField({ value, onChange, onSend }: Props) {
         type="submit"
         aria-label="Send comment"
         disabled={!active}
-        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-full text-white ${active ? "bg-orange-500" : "bg-neutral-300"}`}
+        className={`relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-white after:absolute after:-inset-2 after:content-[''] ${active ? "bg-orange-500" : "bg-neutral-300"}`}
       >
         <IconSend size={16} aria-hidden="true" />
       </button>

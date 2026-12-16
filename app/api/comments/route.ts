@@ -24,8 +24,12 @@ export async function POST(req: Request) {
   const result = validateComment({ nickname: data.nickname, body: data.body });
   if (!result.ok) return Response.json({ errors: result.errors }, { status: 400 });
 
-  // Sample mode (no database configured): acknowledge, store nothing.
-  if (!isSupabaseConfigured()) return Response.json({ status: "pending" }, { status: 201 });
+  // Sample mode (no database configured): acknowledge, store nothing. Never on the production site, which would
+  // tell a real visitor their comment was received when it was thrown away.
+  if (!isSupabaseConfigured()) {
+    if (process.env.VERCEL_ENV === "production") return Response.json({ error: "Comments are unavailable right now." }, { status: 503 });
+    return Response.json({ status: "pending" }, { status: 201 });
+  }
 
   if (!UUID.test(data.cafeId)) return Response.json({ errors: { body: "Invalid request." } }, { status: 400 });
 

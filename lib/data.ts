@@ -7,13 +7,21 @@ import { createPublicClient } from "./supabase/public";
 import type { Cafe, Comment } from "./types";
 
 // Without Supabase settings the site shows built-in sample cafes ("sample mode"), so previews keep working.
-// Production must never run in sample mode: see the deploy checklist.
+// Production must never run in sample mode: on the production deployment, missing Supabase settings stop the page
+// (and the build) with an error instead of quietly showing fake cafes to real visitors.
+function shouldUseSampleData(): boolean {
+  if (isSupabaseConfigured()) return false;
+  if (process.env.VERCEL_ENV === "production") {
+    throw new Error("Supabase is not configured on the production site: refusing to show sample cafes. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel.");
+  }
+  return true;
+}
 
 export async function getPublishedCafes(): Promise<Cafe[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("cafes");
-  if (!isSupabaseConfigured()) return sortForDisplay(fixtureCafes.filter((c) => c.status === "published"));
+  if (shouldUseSampleData()) return sortForDisplay(fixtureCafes.filter((c) => c.status === "published"));
   const { data, error } = await createPublicClient()
     .from("cafes")
     .select("*, cafe_images(*)")
@@ -28,7 +36,7 @@ export async function getCafeBySlug(slug: string): Promise<Cafe | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("cafes", `cafe-${slug}`);
-  if (!isSupabaseConfigured()) return fixtureCafes.find((c) => c.slug === slug && c.status === "published") ?? null;
+  if (shouldUseSampleData()) return fixtureCafes.find((c) => c.slug === slug && c.status === "published") ?? null;
   const { data, error } = await createPublicClient()
     .from("cafes")
     .select("*, cafe_images(*)")
@@ -43,7 +51,7 @@ export async function getApprovedComments(cafeId: string): Promise<Comment[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("comments", `comments-${cafeId}`);
-  if (!isSupabaseConfigured()) {
+  if (shouldUseSampleData()) {
     return fixtureComments
       .filter((c) => c.cafeId === cafeId && c.status === "approved")
       .map((c) => ({ id: c.id, cafeId: c.cafeId, nickname: c.nickname, body: c.body, createdAt: c.createdAt }));

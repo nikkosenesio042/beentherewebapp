@@ -81,3 +81,22 @@ describe("without Supabase configured (sample mode)", () => {
     expect(db.calls).toEqual([]);
   });
 });
+
+describe("production never runs on sample data", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+  });
+  it("still serves the built-in sample cafes on a preview or locally", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect((await getPublishedCafes()).length).toBeGreaterThan(0);
+    vi.stubEnv("VERCEL_ENV", "");
+    expect((await getPublishedCafes()).length).toBeGreaterThan(0);
+  });
+  it("refuses to, loudly, when the production site has no Supabase settings", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    await expect(getPublishedCafes()).rejects.toThrow(/sample/i);
+    await expect(getCafeBySlug("sanfo-coffee")).rejects.toThrow(/sample/i);
+    await expect(getApprovedComments("any")).rejects.toThrow(/sample/i);
+  });
+});

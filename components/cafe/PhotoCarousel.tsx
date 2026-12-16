@@ -39,14 +39,16 @@ export function PhotoCarousel({ images, cafeName }: { images: CafeImage[]; cafeN
       role="group"
       aria-roledescription="carousel"
       aria-label={`${cafeName} photos`}
-      tabIndex={0}
-      onKeyDown={onKeyDown}
-      className="relative size-full bg-neutral-900 outline-offset-[-3px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500"
+      className="relative size-full bg-neutral-900"
     >
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="flex size-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        role="region"
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        aria-label={`${cafeName} photos: use the left and right arrow keys to change photo`}
+        className="flex size-full outline-offset-[-3px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {images.map((image, i) => (
           <div
@@ -72,7 +74,7 @@ export function PhotoCarousel({ images, cafeName }: { images: CafeImage[]; cafeN
         <>
           <p
             aria-live="polite"
-            className="absolute left-1/2 top-[76px] -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-body-small text-white md:top-4"
+            className="absolute left-1/2 top-[76px] -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-body-small text-white md:top-4"
           >
             {index + 1} / {total}
           </p>

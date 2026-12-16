@@ -10,7 +10,7 @@ type Props = {
   faded?: boolean;
 };
 
-const CHIP = "inline-flex max-w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white bg-black/30 px-3 text-white backdrop-blur-sm";
+const CHIP = "relative after:absolute after:-inset-x-1 after:-inset-y-2 after:content-[''] inline-flex max-w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white bg-black/60 px-3 text-white backdrop-blur-sm";
 // Phone: Body text (14px), 32px high, centred; stacks into two centred rows if one row cannot fit.
 // Desktop: small text (12px), 26px high, centred.
 const SIZE = { phone: "h-8 text-body", desktop: "h-[26px] text-body-small" } as const;

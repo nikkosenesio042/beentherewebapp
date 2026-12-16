@@ -24,6 +24,8 @@ alter table storage.objects enable row level security;
 
 grant usage on schema public, auth, storage to anon, authenticated, service_role;
 grant select, insert, update, delete on all tables in schema storage to anon, authenticated, service_role;
--- Supabase hands every new public table to its three API roles; row-level security then decides.
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+-- Supabase hands new public tables to anon and authenticated; row-level security then decides.
+-- service_role is NOT granted new tables automatically (that is what broke the comment box on the live site),
+-- so each migration must grant it what the server needs.
+alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;

@@ -85,7 +85,11 @@ reset role;
 
 -- ===== server (service role, after Turnstile and rate limiting) =====
 set local role service_role;
-do $$ declare s text; begin
+do $$ declare s text; n int; begin
+  -- what /api/comments does before saving: count this visitor's recent comments, then find the published cafe
+  select count(*) into n from comments where ip_hash = 'x' and created_at > now() - interval '10 minutes';
+  assert n = 0, 'server can count recent comments';
+  assert (select count(*) from cafes where id = '00000000-0000-0000-0000-00000000000a' and status = 'published') >= 0, 'server can look up a published cafe';
   insert into comments (cafe_id, nickname, body, status) values ('00000000-0000-0000-0000-00000000000a', 'Maya', 'hi!', 'approved') returning status into s;
   assert s = 'pending', 'a new comment is always stored as pending, even if the caller says approved';
   perform pg_temp.expect_error($q$insert into comments (cafe_id, nickname, body) values ('00000000-0000-0000-0000-00000000000a','A','too short nickname')$q$, '23514', 'nickname under 2 characters');

@@ -14,7 +14,7 @@ function Row({ icon, children }: { icon: string; children: string }) {
 
 export function CafeCard({ cafe, href, className = "" }: { cafe: Cafe; href: string; className?: string }) {
   return (
-    <Link href={href} className={`flex items-center gap-3 rounded-2xl bg-neutral-50 p-3 ${className}`}>
+    <Link href={href} className={`flex items-center gap-3 rounded-2xl bg-neutral-50 p-3 transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={cafe.coverImageUrl}

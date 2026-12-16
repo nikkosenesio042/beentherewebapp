@@ -10,7 +10,10 @@ import { htmlToText, sanitizeDescription } from "@/lib/sanitize";
 export const instant = false;
 
 export async function generateStaticParams() {
-  return (await getPublishedCafes()).map((c) => ({ slug: c.slug }));
+  const params = (await getPublishedCafes()).map((c) => ({ slug: c.slug }));
+  // Cache Components needs at least one entry to validate the route at build time. With no published cafe yet
+  // this placeholder is used; it matches no cafe, so visiting it is a normal 404.
+  return params.length ? params : [{ slug: "no-cafes-yet" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/cafe/[slug]">): Promise<Metadata> {

@@ -3,16 +3,9 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import { slugify, uniqueSlug } from "@/lib/cafes";
-import { validateCafeInput, type CafeField, type CafeInput } from "@/lib/cafeInput";
+import { validateCafeInput, type CafeInput } from "@/lib/cafeInput";
 import { sanitizeDescription } from "@/lib/sanitize";
 import { createServerClient } from "@/lib/supabase/server";
-
-/** Thrown for problems the owner can fix; `fields` says which inputs to highlight. */
-export class CafeFormError extends Error {
-  constructor(message: string, public fields: Partial<Record<CafeField, string>> = {}) {
-    super(message);
-  }
-}
 
 function refresh(slugs: string[]) {
   revalidateTag("cafes", "max");
@@ -25,14 +18,14 @@ function refresh(slugs: string[]) {
 export async function saveCafe(input: CafeInput): Promise<{ id: string; slug: string }> {
   await requireAdmin();
   const checked = validateCafeInput(input);
-  if (!checked.ok) throw new CafeFormError("Please fix the highlighted fields.", checked.errors);
+  if (!checked.ok) throw new Error("Please fix the highlighted fields.");
   const v = checked.value;
   const supabase = await createServerClient();
 
   const { data: all } = await supabase.from("cafes").select("id, slug");
   const rows = (all ?? []) as { id: string; slug: string }[];
   const existing = v.id ? rows.find((r) => r.id === v.id) : undefined;
-  if (v.id && !existing) throw new CafeFormError("That cafe no longer exists.");
+  if (v.id && !existing) throw new Error("That cafe no longer exists.");
   const others = rows.filter((r) => r.id !== v.id).map((r) => r.slug);
   const wanted = v.slug?.trim() ? slugify(v.slug) : existing ? existing.slug : slugify(v.name);
   const slug = existing && wanted === existing.slug ? wanted : uniqueSlug(wanted || "cafe", others);
@@ -47,10 +40,10 @@ export async function saveCafe(input: CafeInput): Promise<{ id: string; slug: st
   let id = existing?.id;
   if (id) {
     const { error } = await supabase.from("cafes").update(fields).eq("id", id);
-    if (error) throw new CafeFormError("Could not save the cafe. Please try again.");
+    if (error) throw new Error("Could not save the cafe. Please try again.");
   } else {
     const { data, error } = await supabase.from("cafes").insert(fields).select("id").single();
-    if (error || !data) throw new CafeFormError("Could not save the cafe. Please try again.");
+    if (error || !data) throw new Error("Could not save the cafe. Please try again.");
     id = (data as { id: string }).id;
   }
 
@@ -60,7 +53,7 @@ export async function saveCafe(input: CafeInput): Promise<{ id: string; slug: st
   const { error: imgError } = await supabase.from("cafe_images").insert(
     v.images.map((img, i) => ({ cafe_id: id, path: img.path, width: img.width, height: img.height, position: i, is_cover: i === v.coverIndex })),
   );
-  if (imgError) throw new CafeFormError("The cafe was saved but its photos could not be. Please save again.");
+  if (imgError) throw new Error("The cafe was saved but its photos could not be. Please save again.");
 
   // Tidy storage: drop files that are no longer used (best effort).
   const keep = new Set(v.images.map((i) => i.path));
@@ -76,7 +69,7 @@ export async function setPublished(id: string, published: boolean): Promise<void
   const supabase = await createServerClient();
   // published_at is stamped by the database the first time a cafe goes live and is never touched here.
   const { error } = await supabase.from("cafes").update({ status: published ? "published" : "draft" }).eq("id", id);
-  if (error) throw new CafeFormError("Could not change the status. Please try again.");
+  if (error) throw new Error("Could not change the status. Please try again.");
   const { data } = await supabase.from("cafes").select("slug").eq("id", id);
   refresh(((data ?? []) as { slug: string }[]).map((r) => r.slug));
 }
@@ -87,7 +80,7 @@ export async function deleteCafe(id: string): Promise<void> {
   const { data: cafe } = await supabase.from("cafes").select("slug").eq("id", id);
   const { data: imgs } = await supabase.from("cafe_images").select("path").eq("cafe_id", id);
   const { error } = await supabase.from("cafes").delete().eq("id", id);
-  if (error) throw new CafeFormError("Could not delete the cafe. Please try again.");
+  if (error) throw new Error("Could not delete the cafe. Please try again.");
   const paths = ((imgs ?? []) as { path: string }[]).map((i) => i.path);
   if (paths.length) await supabase.storage.from("cafe-images").remove(paths);
   refresh(((cafe ?? []) as { slug: string }[]).map((r) => r.slug));

@@ -119,7 +119,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
                 <img src="/brand/avatar.png" alt="" width={32} height={32} className="size-8 rounded-full" />
                 <p className="text-h2 text-brand-green">been there by nik &amp; zel</p>
               </div>
-              {!reveal && <p data-peek-end className="truncate pb-3 text-body-small text-neutral-800 md:hidden">{glimpse}</p>}
+              {!reveal && <p data-peek-end className="truncate pb-3 text-body text-neutral-800 md:hidden">{glimpse}</p>}
               <div data-expandable className={reveal ? "" : "max-md:hidden"}>
                 <div
                   className="text-body text-neutral-800 [&_a]:text-orange-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-5"

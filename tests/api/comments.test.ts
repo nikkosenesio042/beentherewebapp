@@ -59,12 +59,18 @@ describe("POST /api/comments", () => {
     expect(state.inserted[0].ip_hash).toBe(state.inserted[1].ip_hash);
   });
   it("rejects an invalid nickname or body with 400 and stores nothing", async () => {
-    for (const bad of [{ ...valid, nickname: "   " }, { ...valid, nickname: "a" }, { ...valid, body: "" }, { ...valid, body: "x".repeat(501) }]) {
+    for (const bad of [{ ...valid, nickname: "a" }, { ...valid, body: "   " }, { ...valid, body: "" }, { ...valid, body: "x".repeat(501) }]) {
       const res = await post(bad);
       expect(res.status).toBe(400);
       expect(await res.json()).toHaveProperty("errors");
     }
     expect(state.inserted).toEqual([]);
+  });
+  it("stores a skipped or blank nickname as Anonymous", async () => {
+    for (const nickname of ["", "   "]) {
+      expect((await post({ ...valid, nickname })).status).toBe(201);
+    }
+    expect(state.inserted.map((r) => r.nickname)).toEqual(["Anonymous", "Anonymous"]);
   });
   it("rejects a missing or malformed cafe id, malformed JSON and wrong field types", async () => {
     expect((await post({ ...valid, cafeId: "" })).status).toBe(400);
@@ -113,7 +119,7 @@ describe("POST /api/comments in sample mode (no Supabase configured)", () => {
   });
   it("still validates, acknowledges, and stores nothing", async () => {
     expect((await post({ ...valid, cafeId: "sample-cafe-id" })).status).toBe(201);
-    expect((await post({ ...valid, cafeId: "sample-cafe-id", nickname: " " })).status).toBe(400);
+    expect((await post({ ...valid, cafeId: "sample-cafe-id", body: " " })).status).toBe(400);
     expect(state.inserted).toEqual([]);
   });
 });

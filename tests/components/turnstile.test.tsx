@@ -45,6 +45,16 @@ describe("Turnstile in the nickname pop-up", () => {
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(onSubmit).toHaveBeenCalledWith("Zoë", "tok-123");
   });
+  it("Skip also waits for the check, then posts with a blank nickname", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
+    const onSubmit = setup();
+    await waitFor(() => expect(opts).not.toBeNull());
+    expect(screen.getByRole("button", { name: "Skip" })).toBeDisabled();
+    opts!.callback("tok-9");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Skip" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Skip" }));
+    expect(onSubmit).toHaveBeenCalledWith("", "tok-9");
+  });
   it("disables Submit again when the token expires", async () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
     setup();

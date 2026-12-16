@@ -1,12 +1,13 @@
 "use client";
 
+import { IconX } from "@tabler/icons-react";
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode; titleClassName?: string; icon?: ReactNode; media?: ReactNode };
+type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode; titleClassName?: string; icon?: ReactNode; media?: ReactNode; showClose?: boolean };
 
-export function Modal({ open, onClose, title, children, titleClassName = "mb-3 text-h1 text-neutral-800", icon, media }: Props) {
+export function Modal({ open, onClose, title, children, titleClassName = "mb-3 text-h1 text-neutral-800", icon, media, showClose = false }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -58,7 +59,7 @@ export function Modal({ open, onClose, title, children, titleClassName = "mb-3 t
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`w-full max-w-sm rounded-3xl bg-white outline-none ${media ? "overflow-hidden" : "p-6"}`}
+        className={`relative w-full max-w-sm rounded-3xl bg-white outline-none ${media ? "overflow-hidden" : "p-6"}`}
       >
         {media}
         <div className={media ? "p-6" : undefined}>
@@ -66,6 +67,17 @@ export function Modal({ open, onClose, title, children, titleClassName = "mb-3 t
           <h2 id={titleId} className={titleClassName}>{title}</h2>
           {children}
         </div>
+        {showClose && (
+          // Last in the DOM so focus lands on the form first; it sits in the top-right corner.
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            className="absolute right-2 top-2 flex size-10 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800"
+          >
+            <IconX size={20} aria-hidden />
+          </button>
+        )}
       </div>
     </div>
   );

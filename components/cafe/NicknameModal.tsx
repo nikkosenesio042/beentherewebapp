@@ -29,17 +29,17 @@ export function NicknameModal({ open, error, submitting, onCancel, onSubmit }: P
   }, [submitting]);
   const needsToken = Boolean(siteKey) && !token;
   return (
-    <Modal open={open} onClose={onCancel} title="Before you post!" titleClassName="mb-1 text-center text-h1 text-green-500">
+    <Modal open={open} onClose={onCancel} title="Before you post!" titleClassName="mb-1 text-center text-h1 text-green-500" showClose>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (!submitting && !needsToken) onSubmit(nickname, token);
         }}
       >
-        <p className="mb-4 text-center text-body text-neutral-800">Please enter your nickname before sharing your thoughts!</p>
+        <p className="mb-4 text-center text-body text-neutral-800">Want to add a nickname? You can skip and post as Anonymous.</p>
         <input
           aria-label="Nickname"
-          placeholder="Anonymous 7"
+          placeholder="Anonymous"
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
           className="mb-2 h-12 w-full rounded-full bg-neutral-50 px-4 text-body text-neutral-800 outline-none placeholder:text-neutral-500"
@@ -51,8 +51,9 @@ export function NicknameModal({ open, error, submitting, onCancel, onSubmit }: P
           </p>
         )}
         <div className="mt-2 flex gap-3">
-          <Button variant="secondary" className="flex-1" onClick={onCancel}>
-            Cancel
+          {/* Skip posts the comment as Anonymous, whatever was typed. */}
+          <Button variant="secondary" className="flex-1" disabled={submitting || needsToken} onClick={() => { if (!submitting && !needsToken) onSubmit("", token); }}>
+            Skip
           </Button>
           <Button variant="primary" type="submit" className="flex-1" disabled={submitting || needsToken}>
             Submit

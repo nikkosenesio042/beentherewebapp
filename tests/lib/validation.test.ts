@@ -6,13 +6,19 @@ describe("validateComment", () => {
     const r = validateComment({ nickname: "  Zel  ", body: " Great coffee " });
     expect(r).toEqual({ ok: true, value: { nickname: "Zel", body: "Great coffee" } });
   });
-  it("rejects a whitespace-only nickname or body", () => {
-    const r = validateComment({ nickname: "   ", body: "   " });
+  it("rejects a whitespace-only body", () => {
+    const r = validateComment({ nickname: "Zel", body: "   " });
     expect(r.ok).toBe(false);
-    if (!r.ok) {
-      expect(r.errors.nickname).toBeTruthy();
-      expect(r.errors.body).toBeTruthy();
+    if (!r.ok) expect(r.errors.body).toBeTruthy();
+  });
+  it("posts a blank or whitespace-only nickname as Anonymous (the nickname is optional)", () => {
+    for (const nickname of ["", "   ", "\n\t"]) {
+      expect(validateComment({ nickname, body: "Nice" })).toEqual({ ok: true, value: { nickname: "Anonymous", body: "Nice" } });
     }
+  });
+  it("still rejects a typed nickname that is too short", () => {
+    const r = validateComment({ nickname: " A ", body: "Nice" });
+    expect(r.ok).toBe(false);
   });
   it("counts accented letters and emoji as single characters", () => {
     expect(validateComment({ nickname: "Zoë", body: "🙂" }).ok).toBe(true);

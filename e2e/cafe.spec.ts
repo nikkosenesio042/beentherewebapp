@@ -37,6 +37,21 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("dialog", { name: "Comment Received!" })).toBeVisible();
     expect(posted).toEqual({ cafeId: "cafe-sanfo-coffee", nickname: "Zoë", body: "Can't wait to visit!", turnstileToken: "" });
   });
+
+  test("a visitor can skip the nickname and is posted as Anonymous", async ({ page }) => {
+    let posted: { nickname?: string } = {};
+    await page.route("**/api/comments", async (route) => {
+      posted = route.request().postDataJSON();
+      await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ status: "pending" }) });
+    });
+    await page.goto("/cafe/sanfo-coffee");
+    await page.getByRole("button", { name: "Expand details" }).click();
+    await page.getByRole("textbox", { name: "Add a comment" }).fill("Skipping my name");
+    await page.getByRole("button", { name: "Send comment" }).click();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await expect(page.getByRole("dialog", { name: "Comment Received!" })).toBeVisible();
+    expect(posted.nickname).toBe("Anonymous");
+  });
 });
 
 test.describe("on a desktop", () => {

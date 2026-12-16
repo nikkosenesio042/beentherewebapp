@@ -60,7 +60,7 @@ describe("field typography and nickname pop-up", () => {
     expect(within(dialog).getByRole("textbox", { name: "Nickname" })).toHaveClass("text-body");
     const title = within(dialog).getByRole("heading", { name: "Before you post!" });
     expect(title).toHaveClass("text-green-500", "text-center", "mb-1");
-    expect(within(dialog).getByText("Please enter your nickname before sharing your thoughts!")).toHaveClass("text-center");
+    expect(within(dialog).getByText(NICK_PROMPT)).toHaveClass("text-center");
   });
 });
 
@@ -111,6 +111,7 @@ const cafe = makeCafe({
 });
 const glimpse = "A new hangout spot to check out in Mandaluyong! Still in soft opening.";
 const fetchMock = vi.fn();
+const NICK_PROMPT = "Want to add a nickname? You can skip and post as Anonymous.";
 
 beforeEach(() => {
   nav.push.mockClear(); nav.back.mockClear(); fetchMock.mockReset();
@@ -161,29 +162,63 @@ describe("CafeDetails content", () => {
 });
 
 describe("CafeDetails comment flow", () => {
-  it("opens the nickname pop-up after Send and keeps the draft when cancelled", async () => {
+  it("opens the nickname pop-up after Send, with Skip, Submit and an X", async () => {
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
     await typeAndSend("Great place!");
     const dialog = screen.getByRole("dialog", { name: "Before you post!" });
-    expect(within(dialog).getByText("Please enter your nickname before sharing your thoughts!")).toBeInTheDocument();
-    expect(within(dialog).getByPlaceholderText("Anonymous 7")).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(within(dialog).getByText(NICK_PROMPT)).toBeInTheDocument();
+    expect(within(dialog).getByPlaceholderText("Anonymous")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Skip" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Submit" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+  it("the X closes the pop-up without posting and keeps the draft", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Great place!");
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Before you post!" })).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox", { name: "Add a comment" })).toHaveValue("Great place!");
   });
-  it("requires a nickname before posting", async () => {
+  it("Skip posts the comment as Anonymous, even if a nickname was typed", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "pending" }), { status: 201 }));
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Great place!");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous"), "Zoë");
+    await userEvent.click(screen.getByRole("button", { name: "Skip" }));
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Comment Received!" })).toBeInTheDocument());
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ nickname: "Anonymous", body: "Great place!" });
+  });
+  it("Submit with the nickname left blank also posts as Anonymous", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "pending" }), { status: 201 }));
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
     await typeAndSend("Great place!");
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ nickname: "Anonymous" });
+  });
+  it("still asks for a valid nickname when one is typed but too short", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await typeAndSend("Great place!");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous"), "Z");
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(screen.getByRole("alert")).toHaveTextContent(/nickname/i);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("the collapsed preview line uses the same Body text size as the open description, so nothing seems to resize", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    const preview = screen.getByText(glimpse);
+    expect(preview).toHaveClass("text-body");
+    expect(preview).not.toHaveClass("text-body-small");
+    const open = screen.getByText("Still in soft opening.").closest("div.text-body");
+    expect(open).not.toBeNull();
   });
   it("posts the comment, clears the field and shows the waiting-for-approval confirmation", async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "pending" }), { status: 201 }));
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
     await typeAndSend("Great place!");
-    await userEvent.type(screen.getByPlaceholderText("Anonymous 7"), "Zoë");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous"), "Zoë");
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     await waitFor(() => expect(screen.getByRole("dialog", { name: "Comment Received!" })).toBeInTheDocument());
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -205,7 +240,7 @@ describe("CafeDetails comment flow", () => {
     fetchMock.mockResolvedValue(new Response("{}", { status: 429 }));
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
     await typeAndSend("Again!");
-    await userEvent.type(screen.getByPlaceholderText("Anonymous 7"), "Zoë");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous"), "Zoë");
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/wait/i);
     expect(screen.getByRole("dialog", { name: "Before you post!" })).toBeInTheDocument();
@@ -214,7 +249,7 @@ describe("CafeDetails comment flow", () => {
     fetchMock.mockRejectedValue(new Error("offline"));
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
     await typeAndSend("Hello");
-    await userEvent.type(screen.getByPlaceholderText("Anonymous 7"), "Zoë");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous"), "Zoë");
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/try again/i);
   });
@@ -223,7 +258,7 @@ describe("CafeDetails comment flow", () => {
     fetchMock.mockReturnValue(new Promise<Response>((r) => (resolve = r)));
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
     await typeAndSend("Once only");
-    await userEvent.type(screen.getByPlaceholderText("Anonymous 7"), "Zoë");
+    await userEvent.type(screen.getByPlaceholderText("Anonymous"), "Zoë");
     const submit = screen.getByRole("button", { name: "Submit" });
     await userEvent.click(submit);
     await userEvent.click(submit);

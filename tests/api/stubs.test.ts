@@ -11,10 +11,14 @@ describe("stub POST /api/comments", () => {
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ status: "pending" });
   });
-  it("returns 400 with errors for a whitespace nickname", async () => {
-    const res = await postComment(req({ cafeId: "c1", nickname: "   ", body: "Nice!" }));
+  it("returns 400 with errors for a whitespace-only comment", async () => {
+    const res = await postComment(req({ cafeId: "c1", nickname: "Zoë", body: "   " }));
     expect(res.status).toBe(400);
-    expect((await res.json()).errors.nickname).toBeTruthy();
+    expect((await res.json()).errors.body).toBeTruthy();
+  });
+  it("accepts a skipped (blank) nickname", async () => {
+    const res = await postComment(req({ cafeId: "c1", nickname: "", body: "Nice!" }));
+    expect(res.status).toBe(201);
   });
   it("returns 400 for malformed JSON", async () => {
     const res = await postComment(new Request("http://localhost/api", { method: "POST", body: "{not json" }));

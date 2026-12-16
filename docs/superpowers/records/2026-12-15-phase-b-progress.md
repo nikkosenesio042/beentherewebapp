@@ -61,3 +61,9 @@ After that: Task 9 (admin cafe management), Task 10 (comment approvals), Phase C
 - New optional database columns `tiktok_reel_url`, `instagram_reel_url` — **`supabase/migrations/0002_reel_links.sql` must be run once in Supabase (SQL Editor) before real cafe data can carry links.** Only real https TikTok/Instagram addresses pass (database check + `reelLink()` in the page).
 - Admin form (Task 9) must include both link fields.
 - Checks: 235 unit tests, 12 browser tests, database tests (incl. mutation checks), type-check, lint.
+
+## Update 2026-12-16 — chip size and desktop pop-up size
+- Phone reel chips: 14px Body text in 32px-high chips (was 12px/26px); one row across the 16px margins, stacking into two rows on narrower phones rather than cutting the text.
+- Desktop chips: centred at the bottom of the photo (wrap to two rows if the photo is narrow).
+- Desktop cafe pop-up: max 820px tall and ~920px wide, always centred; the photo is a fixed **9:16 portrait** (width = height × 9/16) with the 460px details panel beside it; on small windows the photo shrinks but the details panel stays ≥ 320px. The back/title/directions bar matches the pop-up width. (If the owners prefer another portrait ratio, change `--photo-w` in `CafeDetails.tsx`.)
+- Checks: 236 unit tests, 19 browser tests (geometry checked at 1280×800, 1920×1200, 2560×1440, 1024×700, 800×1100), type-check, lint.

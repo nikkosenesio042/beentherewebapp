@@ -10,13 +10,15 @@ type Props = {
   faded?: boolean;
 };
 
-const CHIP =
-  "inline-flex h-[26px] items-center justify-center gap-2 rounded-full border border-white bg-black/30 px-3 text-body-small text-white backdrop-blur-sm max-md:min-w-0 max-md:gap-1.5 max-md:px-2";
+const CHIP = "inline-flex max-w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white bg-black/30 px-3 text-white backdrop-blur-sm";
+// Phone: Body text (14px), 32px high, one row that stretches across the margins; stacks if it cannot fit.
+// Desktop: small text (12px), 26px high, centred.
+const SIZE = { phone: "h-8 text-body max-md:flex-auto", desktop: "h-[26px] text-body-small" } as const;
 
 const WRAP = {
-  phone: "absolute inset-x-0 bottom-full flex gap-2 px-4 pb-4 transition-opacity duration-150 motion-reduce:transition-none md:hidden",
-  desktop: "absolute bottom-4 left-4 flex gap-2 max-md:hidden",
-  none: "flex gap-2",
+  phone: "absolute inset-x-0 bottom-full flex flex-wrap gap-2 px-4 pb-4 transition-opacity duration-150 motion-reduce:transition-none md:hidden",
+  desktop: "absolute inset-x-4 bottom-4 flex flex-wrap justify-center gap-2 max-md:hidden",
+  none: "flex flex-wrap justify-center gap-2",
 } as const;
 
 /** "Watch it on Tiktok / Instagram" chips over a cafe's photos. Only safe platform links are shown. */
@@ -24,20 +26,20 @@ export function ReelChips({ tiktokUrl, instagramUrl, placement, faded = false }:
   const tiktok = reelLink(tiktokUrl, "tiktok");
   const instagram = reelLink(instagramUrl, "instagram");
   if (!tiktok && !instagram) return null;
-  const share = placement === "phone" ? "max-md:flex-1" : "";
+  const size = SIZE[placement === "phone" ? "phone" : "desktop"];
   return (
     <div
       data-reel-chips={placement}
       className={`${WRAP[placement ?? "none"]} ${placement === "phone" && faded ? "pointer-events-none opacity-0" : ""}`}
     >
       {tiktok && (
-        <a href={tiktok} target="_blank" rel="noopener noreferrer" className={`${CHIP} ${share}`}>
+        <a href={tiktok} target="_blank" rel="noopener noreferrer" className={`${CHIP} ${size}`}>
           <IconBrandTiktok size={16} aria-hidden />
           <span className="truncate">Watch it on Tiktok</span>
         </a>
       )}
       {instagram && (
-        <a href={instagram} target="_blank" rel="noopener noreferrer" className={`${CHIP} ${share}`}>
+        <a href={instagram} target="_blank" rel="noopener noreferrer" className={`${CHIP} ${size}`}>
           <IconBrandInstagram size={16} aria-hidden />
           <span className="truncate">Watch it on Instagram</span>
         </a>

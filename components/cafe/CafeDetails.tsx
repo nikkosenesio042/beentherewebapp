@@ -90,8 +90,10 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-40 bg-black md:flex md:flex-col md:items-center md:bg-black/55 md:px-6 md:pb-6 md:pt-4">
-      <div className="contents md:flex md:min-h-0 md:w-full md:max-w-[920px] md:flex-1 md:flex-col md:gap-3">
+    <div className="fixed inset-0 z-40 bg-black md:flex md:flex-col md:items-center md:justify-center md:bg-black/55 md:px-6 md:pb-6 md:pt-4">
+      {/* Desktop pop-up: at most 820px tall, the photo always a 9:16 portrait, details 460px beside it (so never wider than ~920px).
+            It shrinks with the window but keeps the details column at least 320px wide. Everything is centred. */}
+      <div className="contents md:flex md:w-[min(calc(var(--photo-w)_+_460px),calc(100vw_-_48px))] md:flex-col md:gap-3 md:[--photo-w:calc(var(--pop-h)_*_9_/_16)] md:[--pop-h:min(calc(100dvh_-_100px),820px,calc((100vw_-_368px)_*_16_/_9))]">
         <div className="absolute inset-x-3 top-3 z-20 flex items-center gap-2 md:static md:inset-auto">
           <RoundFrame kind="back" onClick={goBack} />
           <PageIndicator title={cafe.name} />
@@ -100,7 +102,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
 
         <main
           aria-label={cafe.name}
-          className="max-md:absolute max-md:inset-0 md:grid md:min-h-0 md:flex-1 md:grid-cols-[45%_1fr] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden md:rounded-3xl md:bg-white"
+          className="max-md:absolute max-md:inset-0 md:grid md:h-[var(--pop-h)] md:grid-cols-[var(--photo-w)_1fr] md:grid-rows-[minmax(0,1fr)] md:overflow-hidden md:rounded-3xl md:bg-white"
         >
           <div className="relative max-md:absolute max-md:inset-0 md:h-full">
             <PhotoCarousel images={cafe.images} cafeName={cafe.name} />

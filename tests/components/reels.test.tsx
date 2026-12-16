@@ -39,10 +39,10 @@ describe("ReelChips", () => {
     const { container } = render(<ReelChips tiktokUrl="javascript:alert(1)" instagramUrl="https://instagram.com.evil.com/reel/x" />);
     expect(container).toBeEmptyDOMElement();
   });
-  it("styles the chips as outlined, see-through pills with a 16px brand icon and small (12px) text", () => {
+  it("styles the chips as outlined, see-through pills with a 16px brand icon", () => {
     render(<ReelChips tiktokUrl={TT} instagramUrl={IG} />);
     const tt = screen.getByRole("link", { name: "Watch it on Tiktok" });
-    expect(tt).toHaveClass("border-white", "text-white", "rounded-full", "text-body-small");
+    expect(tt).toHaveClass("border-white", "text-white", "rounded-full");
     expect(tt.querySelector("svg")).toHaveAttribute("width", "16");
   });
 });
@@ -64,13 +64,22 @@ describe("reel chips on the cafe page", () => {
     expect(phone.closest("[data-sheet]")).not.toBeNull(); // moves with the sheet
     expect(desktop.closest("[data-sheet]")).toBeNull(); // fixed to the photo
   });
-  it("on phones the chips sit just above the sheet and share the row equally; on desktop they hug the photo's bottom-left", () => {
+  it("on phones the chips are 14px Body text in a 32px chip, wrap rather than cut the text, and sit just above the sheet", () => {
     render(<CafeDetails cafe={cafe} comments={[]} glimpse="hi" />);
     const phone = document.querySelector('[data-reel-chips="phone"]') as HTMLElement;
-    expect(phone).toHaveClass("absolute", "bottom-full", "px-4", "pb-4");
-    phone.querySelectorAll("a").forEach((a) => expect(a).toHaveClass("max-md:flex-1"));
+    expect(phone).toHaveClass("absolute", "bottom-full", "px-4", "pb-4", "flex-wrap");
+    phone.querySelectorAll("a").forEach((a) => {
+      expect(a).toHaveClass("text-body", "h-8");
+      expect(a).not.toHaveClass("text-body-small");
+      expect(a).toHaveClass("max-md:flex-auto");
+    });
+  });
+  it("on desktop the chips are small 12px text, centred at the bottom of the photo and wrap if the photo is narrow", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="hi" />);
     const desktop = document.querySelector('[data-reel-chips="desktop"]') as HTMLElement;
-    expect(desktop).toHaveClass("absolute", "bottom-4", "left-4");
+    expect(desktop).toHaveClass("absolute", "bottom-4", "inset-x-4", "justify-center", "flex-wrap");
+    expect(desktop).not.toHaveClass("left-4");
+    desktop.querySelectorAll("a").forEach((a) => expect(a).toHaveClass("text-body-small"));
   });
   it("on phones the chips fade away once the sheet is opening, so they never crowd the top buttons", async () => {
     const { default: userEvent } = await import("@testing-library/user-event");

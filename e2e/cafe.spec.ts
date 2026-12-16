@@ -53,24 +53,40 @@ test.describe("on a phone", () => {
     expect(posted.nickname).toBe("Anonymous");
   });
 
-  test("two reel chips sit just above the sheet, share the width, and open the reels in new tabs", async ({ page }) => {
+  test("two reel chips sit just above the sheet, easy to read, and open the reels in new tabs", async ({ page }) => {
     await page.goto("/cafe/sanfo-coffee");
     const tt = page.getByRole("link", { name: "Watch it on Tiktok" }).filter({ visible: true });
     const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
     await expect(tt).toHaveCount(1);
     const [a, b, sheet] = await Promise.all([tt.boundingBox(), ig.boundingBox(), page.getByRole("region", { name: "Cafe details" }).boundingBox()]);
-    expect(Math.abs(a!.width - b!.width)).toBeLessThan(2); // equal halves
+    // One row spanning the page margins (16px each side), 8px apart, 16px above the sheet.
     expect(a!.x).toBeCloseTo(16, 0);
     expect(b!.x + b!.width).toBeCloseTo(390 - 16, 0);
-    expect(sheet!.y - (a!.y + a!.height)).toBeCloseTo(16, 0); // 16px above the sheet
-    expect(a!.height).toBeCloseTo(26, 0);
-    // Nothing is cut off at phone width.
+    expect(b!.x - (a!.x + a!.width)).toBeCloseTo(8, 0);
+    expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
+    expect(sheet!.y - (a!.y + a!.height)).toBeCloseTo(16, 0);
+    // Body-size (14px) text in a 32px-high chip, nothing cut off.
+    expect(a!.height).toBeCloseTo(32, 0);
+    await expect(tt).toHaveCSS("font-size", "14px");
     for (const chip of [tt, ig]) expect(await chip.locator("span").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(tt).toHaveAttribute("target", "_blank");
     // They fade away when the sheet opens, so they never crowd the top buttons.
     await page.getByRole("button", { name: "Expand details" }).click();
     await expect(tt.locator("xpath=..")).toHaveCSS("opacity", "0");
     await expect(tt.locator("xpath=..")).toHaveCSS("pointer-events", "none");
+  });
+
+  test("on a narrower phone the chips stack instead of cutting the text", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/cafe/sanfo-coffee");
+    const tt = page.getByRole("link", { name: "Watch it on Tiktok" }).filter({ visible: true });
+    const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
+    const [a, b] = await Promise.all([tt.boundingBox(), ig.boundingBox()]);
+    expect(Math.abs(a!.y - b!.y)).toBeGreaterThan(20); // two rows
+    for (const chip of [tt, ig]) {
+      await expect(chip).toHaveCSS("font-size", "14px");
+      expect(await chip.locator("span").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
   });
 
   test("a cafe without reel links shows no chips", async ({ page }) => {
@@ -97,15 +113,50 @@ test.describe("on a desktop", () => {
     expect(photoBox!.x + photoBox!.width).toBeLessThanOrEqual(textBox!.x + 1);
   });
 
-  test("the reel chips hug the photo's bottom-left corner", async ({ page }) => {
+  test("the reel chips are centred at the bottom of the photo", async ({ page }) => {
     await page.goto("/cafe/sanfo-coffee");
     const tt = page.getByRole("link", { name: "Watch it on Tiktok" }).filter({ visible: true });
     const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
     await expect(tt).toHaveCount(1);
-    const [a, b, photo] = await Promise.all([tt.boundingBox(), ig.boundingBox(), page.getByAltText("Sanfo Coffee photo 1 of 5").boundingBox()]);
-    expect(a!.x - photo!.x).toBeCloseTo(16, 0);
-    expect(photo!.y + photo!.height - (a!.y + a!.height)).toBeCloseTo(16, 0);
+    const [a, b, photo] = await Promise.all([tt.boundingBox(), ig.boundingBox(), page.getByRole("group", { name: "Sanfo Coffee photos" }).boundingBox()]);
+    const groupCentre = (a!.x + b!.x + b!.width) / 2;
+    expect(Math.abs(groupCentre - (photo!.x + photo!.width / 2))).toBeLessThan(2);
+    expect(photo!.y + photo!.height - Math.max(a!.y + a!.height, b!.y + b!.height)).toBeCloseTo(16, 0);
     expect(b!.x - (a!.x + a!.width)).toBeCloseTo(8, 0);
-    expect(b!.x + b!.width).toBeLessThan(photo!.x + photo!.width); // fits inside the photo
+    expect(a!.x).toBeGreaterThanOrEqual(photo!.x);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(photo!.x + photo!.width);
+  });
+
+  for (const [w, h] of [[1280, 800], [1920, 1200], [2560, 1440], [1024, 700], [800, 1100]]) {
+    test(`the cafe pop-up has a maximum size, is centred, and keeps a 9:16 portrait photo at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/cafe/sanfo-coffee");
+      const main = page.getByRole("main", { name: "Sanfo Coffee" });
+      const photo = page.getByRole("group", { name: "Sanfo Coffee photos" });
+      await expect(photo).toBeVisible();
+      const [m, p] = await Promise.all([main.boundingBox(), photo.boundingBox()]);
+      expect(m!.height).toBeLessThanOrEqual(820.5); // never taller than 820px
+      expect(m!.width).toBeLessThanOrEqual(921.5); // never wider than ~920px
+      expect(p!.width / p!.height).toBeCloseTo(9 / 16, 2); // always standard portrait
+      expect(Math.abs(m!.x - (w - (m!.x + m!.width)))).toBeLessThan(2); // centred sideways
+      expect(m!.x).toBeGreaterThanOrEqual(0);
+      expect(m!.x + m!.width).toBeLessThanOrEqual(w);
+      expect(m!.y + m!.height).toBeLessThanOrEqual(h);
+      // The details column stays readable and the comment bar is not clipped.
+      expect(m!.width - p!.width).toBeGreaterThanOrEqual(319);
+      await expect(page.getByRole("link", { name: "Privacy Policy" })).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test("the back and directions bar is exactly as wide as the pop-up", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1200 });
+    await page.goto("/cafe/sanfo-coffee");
+    const [m, back, dir] = await Promise.all([
+      page.getByRole("main", { name: "Sanfo Coffee" }).boundingBox(),
+      page.getByRole("button", { name: "Back" }).boundingBox(),
+      page.getByRole("link", { name: "Get directions" }).boundingBox(),
+    ]);
+    expect(back!.x).toBeCloseTo(m!.x, 0);
+    expect(dir!.x + dir!.width).toBeCloseTo(m!.x + m!.width, 0);
   });
 });

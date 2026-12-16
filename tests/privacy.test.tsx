@@ -6,7 +6,7 @@ describe("/privacy", () => {
   it("has a plain Privacy Policy heading", () => {
     render(<PrivacyPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeInTheDocument();
-    expect(screen.getByText(/has not been reviewed by a lawyer/i)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/lawyer|legal review|draft/i);
   });
   it("names every processor and the law", () => {
     const { container } = render(<PrivacyPage />);

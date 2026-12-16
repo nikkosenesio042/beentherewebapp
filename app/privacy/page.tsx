@@ -28,8 +28,8 @@ export default function PrivacyPage() {
       </Link>
       <h1 className="mt-6 text-h1 text-black">Privacy Policy</h1>
       <p className="mt-3 text-body text-black">
-        This is a plain-language draft of how this site handles personal information. It has not been reviewed by a lawyer
-        yet and may change. It is written with the Philippine Data Privacy Act of 2012 (RA 10173) in mind.
+        This is a plain-language explanation of how this site handles personal information. It may change over time. It is
+        written with the Philippine Data Privacy Act of 2012 (RA 10173) in mind.
       </p>
 
       <Section title="What we collect">

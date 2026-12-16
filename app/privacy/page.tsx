@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IconArrowLeft } from "@tabler/icons-react";
 import { SOCIAL_HANDLE, instagramUrl, tiktokUrl } from "@/lib/urls";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy (draft) · been there by nik & zel",
+  title: "Privacy Policy · been there by nik & zel",
   robots: { index: false, follow: false },
 };
 
@@ -21,8 +22,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10">
-      <Link href="/" className="text-body underline">← Back to the map</Link>
-      <h1 className="mt-6 text-h1 text-black">Privacy Policy (DRAFT — pending legal review)</h1>
+      <Link href="/" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-orange-500 px-6 text-button text-white">
+        <IconArrowLeft size={20} aria-hidden="true" />
+        Back to the map
+      </Link>
+      <h1 className="mt-6 text-h1 text-black">Privacy Policy</h1>
       <p className="mt-3 text-body text-black">
         This is a plain-language draft of how this site handles personal information. It has not been reviewed by a lawyer
         yet and may change. It is written with the Philippine Data Privacy Act of 2012 (RA 10173) in mind.

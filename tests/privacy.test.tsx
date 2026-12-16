@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import PrivacyPage, { metadata } from "@/app/privacy/page";
 
 describe("/privacy", () => {
-  it("is clearly labelled as a draft pending legal review", () => {
+  it("has a plain Privacy Policy heading", () => {
     render(<PrivacyPage />);
-    expect(screen.getByRole("heading", { level: 1, name: "Privacy Policy (DRAFT — pending legal review)" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeInTheDocument();
     expect(screen.getByText(/has not been reviewed by a lawyer/i)).toBeInTheDocument();
   });
   it("names every processor and the law", () => {
@@ -32,7 +32,10 @@ describe("/privacy", () => {
   });
   it("links back to the map and stays out of search engines while it is a draft", () => {
     render(<PrivacyPage />);
-    expect(screen.getByRole("link", { name: /back to the map/i })).toHaveAttribute("href", "/");
+    const back = screen.getByRole("link", { name: /back to the map/i });
+    expect(back).toHaveAttribute("href", "/");
+    expect(back.className).toContain("bg-orange-500");
+    expect(back.querySelector("svg")).not.toBeNull();
     expect(metadata.robots).toMatchObject({ index: false });
   });
 });

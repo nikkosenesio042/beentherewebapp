@@ -77,16 +77,15 @@ test.describe("on a phone", () => {
     await expect(tt.locator("xpath=..")).toHaveCSS("pointer-events", "none");
   });
 
-  test("on a narrower phone the chips stack instead of cutting the text", async ({ page }) => {
+  test("on a narrow phone (360px) both chips still fit side by side without cutting the text", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/cafe/sanfo-coffee");
     const tt = page.getByRole("link", { name: "Watch it on Tiktok" }).filter({ visible: true });
     const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
     const [a, b] = await Promise.all([tt.boundingBox(), ig.boundingBox()]);
-    expect(Math.abs(a!.y - b!.y)).toBeGreaterThan(20); // two rows
-    // Each row is centred on the screen.
-    expect(a!.x + a!.width / 2).toBeCloseTo(180, 0);
-    expect(b!.x + b!.width / 2).toBeCloseTo(180, 0);
+    expect(Math.abs(a!.y - b!.y)).toBeLessThan(2); // one row
+    // The pair is centred on the screen.
+    expect((a!.x + b!.x + b!.width) / 2).toBeCloseTo(180, 0);
     for (const chip of [tt, ig]) {
       await expect(chip).toHaveCSS("font-size", "14px");
       expect(await chip.locator("span.truncate").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

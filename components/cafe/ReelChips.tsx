@@ -17,18 +17,16 @@ const SIZE = { phone: "h-8 text-body", desktop: "h-[26px] text-body-small" } as 
 
 const WRAP = {
   phone: "absolute inset-x-0 bottom-full flex flex-wrap justify-center gap-2 px-4 pb-4 transition-opacity duration-150 motion-reduce:transition-none md:hidden",
-  desktop: "@container absolute inset-x-3 bottom-4 flex flex-nowrap justify-center gap-2 max-md:hidden",
+  desktop: "absolute inset-x-3 bottom-4 flex flex-nowrap justify-center gap-2 max-md:hidden",
   none: "flex flex-wrap justify-center gap-2",
 } as const;
 
-/** "Watch it on Tiktok / Instagram" chips over a cafe's photos. Only safe platform links are shown. */
+/** "Watch it on [logo]" chips (TikTok / Instagram; the platform name is in each link's aria-label) over a cafe's photos. Only safe platform links are shown. */
 export function ReelChips({ tiktokUrl, instagramUrl, placement, faded = false }: Props) {
   const tiktok = reelLink(tiktokUrl, "tiktok");
   const instagram = reelLink(instagramUrl, "instagram");
   if (!tiktok && !instagram) return null;
   const size = SIZE[placement === "phone" ? "phone" : "desktop"];
-  // Desktop: the photo can be narrow, so the chips stay in one row and drop "Watch it on" when both would not fit.
-  const prefix = placement === "desktop" ? "hidden @min-[350px]:inline" : "";
   return (
     <div
       data-reel-chips={placement}
@@ -36,18 +34,14 @@ export function ReelChips({ tiktokUrl, instagramUrl, placement, faded = false }:
     >
       {tiktok && (
         <a href={tiktok} target="_blank" rel="noopener noreferrer" aria-label="Watch it on Tiktok" className={`${CHIP} ${size}`}>
-          <IconBrandTiktok size={16} aria-hidden />
-          <span className="truncate">
-            <span className={prefix}>Watch it on </span>Tiktok
-          </span>
+          <span className="truncate">Watch it on</span>
+          <IconBrandTiktok size={16} aria-hidden className="shrink-0" />
         </a>
       )}
       {instagram && (
         <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Watch it on Instagram" className={`${CHIP} ${size}`}>
-          <IconBrandInstagram size={16} aria-hidden />
-          <span className="truncate">
-            <span className={prefix}>Watch it on </span>Instagram
-          </span>
+          <span className="truncate">Watch it on</span>
+          <IconBrandInstagram size={16} aria-hidden className="shrink-0" />
         </a>
       )}
     </div>

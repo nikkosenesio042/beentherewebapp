@@ -11,6 +11,17 @@ const TT = "https://www.tiktok.com/@been.there.nz/video/123";
 const IG = "https://www.instagram.com/reel/Cabc123/";
 
 describe("ReelChips", () => {
+  it("reads 'Watch it on' followed by the platform's logo (no platform name in the visible text), on phone and desktop", () => {
+    for (const placement of ["phone", "desktop"] as const) {
+      const { container, unmount } = render(<ReelChips tiktokUrl={TT} instagramUrl={IG} placement={placement} />);
+      for (const a of Array.from(container.querySelectorAll("a"))) {
+        expect(a.textContent?.trim()).toBe("Watch it on");
+        expect(a.lastElementChild?.tagName.toLowerCase()).toBe("svg"); // logo comes after the words
+      }
+      unmount();
+    }
+  });
+
   it("shows a TikTok and an Instagram chip that open the reels in a new tab", () => {
     render(<ReelChips tiktokUrl={TT} instagramUrl={IG} />);
     const tt = screen.getByRole("link", { name: "Watch it on Tiktok" });
@@ -74,13 +85,12 @@ describe("reel chips on the cafe page", () => {
       expect(a).not.toHaveClass("max-md:flex-auto"); // chips keep their own width and sit centred
     });
   });
-  it("on desktop the chips are small 12px text, centred at the bottom of the photo in ONE row (never stacked), shortening to Tiktok / Instagram when the photo is narrow", () => {
+  it("on desktop the chips are small 12px text, centred at the bottom of the photo in ONE row (never stacked), every chip reading 'Watch it on' + the platform logo", () => {
     render(<CafeDetails cafe={cafe} comments={[]} glimpse="hi" />);
     const desktop = document.querySelector('[data-reel-chips="desktop"]') as HTMLElement;
-    expect(desktop).toHaveClass("absolute", "bottom-4", "inset-x-3", "justify-center", "flex-nowrap", "@container");
+    expect(desktop).toHaveClass("absolute", "bottom-4", "inset-x-3", "justify-center", "flex-nowrap");
     expect(desktop).not.toHaveClass("flex-wrap");
     expect(desktop).not.toHaveClass("left-4");
-    desktop.querySelectorAll("a").forEach((a) => expect(a.querySelector("span span")).toHaveClass("hidden", "@min-[350px]:inline"));
     desktop.querySelectorAll("a").forEach((a) => expect(a).toHaveClass("text-body-small"));
   });
   it("on phones the chips fade away once the sheet is opening, so they never crowd the top buttons", async () => {

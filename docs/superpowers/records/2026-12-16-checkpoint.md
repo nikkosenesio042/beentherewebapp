@@ -57,3 +57,19 @@ Branch `claude/loving-euler-s1bz2q`. Last commit at this checkpoint: arrange-caf
 
 ## Known limits (unchanged)
 Real Turnstile and real comment posting untested; Google Places search and the Antipolo glide verified only by tests/owner; back/directions icons are orange (spec says #AEAEAE); mascot art is a placeholder; `instant = false` on the cafe page keeps real 404s.
+
+---
+
+## Update 2026-12-16 (later) — selection animation, one shared map, and launch cost safeguards
+- **Entrance animation when a cafe is selected.** Web: backdrop fades (0.22s), the pop-up rises 14px and eases from 98% to full size (0.3s). Phone: the details sheet lifts in from below (0.36s). Cafe cards shrink slightly while pressed. Decelerating curve; none for visitors with reduced motion (the compound `md:`/`max-md:` + `motion-reduce` variants are required; a plain `motion-reduce` rule lost to the `md` rule). Entry only, no exit animation.
+- **One shared map (bug fix, affects Google billing).** The home page and each cafe page used to build their own map, so opening or closing a cafe created a new Google map (a new billable map load each time) and caused the "zooms out / reloads" look. The two pages now sit in one `(site)` layout (`components/landing/SiteShell.tsx`) so the map is created once. Opening a cafe glides the camera to it (zoom 15); closing glides back to the overview of the visible cafes; opening a cafe URL directly starts focused with no fly-in; search and city-chip choices now survive opening a cafe. Tests: unit test (one map across open and close), browser test (the map element is kept), 286 unit + 33 browser tests, type-check, lint, both builds.
+- **Admin: Arrange order** (migration 0003) confirmed working by the owner; owner confirmed TikTok handle `@been.there.nz`, 9:16 photo ratio, Antipolo glide, phone drag, desktop pop-up size.
+- **Google to-do 4:** owner reports done (Places API (New) and key restrictions); verify by searching a cafe name in Admin → Add a cafe.
+
+### Newly found / deferred
+- **First visit to an unknown cafe address returns HTTP 200** (with the correct not-found page) in a production build; later visits are 404. Pre-existing (identical before the shared layout). Fix in the final review (Review Focus 2).
+- **Add to Task 12 (launch checklist): Google cost safeguards.** Billing → Budgets & alerts (e.g. $5, alerts at 50% and 100%) and a daily quota on Maps JavaScript API map loads (e.g. 300/day) so a spike cannot bill. Also: final domain on the key's website list, remove any `*.vercel.app` wildcard.
+
+### Still pending (unchanged)
+Owner: delete stray `your-email` row in `admins`; Supabase Site URL (replace `localhost:3000`) and turn off public sign-ups; confirm the three small items above are done.
+Next: Task 11 (Privacy Policy draft for lawyer review, icons, share preview, accessibility, seed script; production must not show sample data), Task 12 (deploy guide, Cloudflare Turnstile, Supabase secret key + `IP_HASH_SALT` in Vercel, end-to-end comment test, cost safeguards, domain/production-branch decision), final self-review, finish branch.

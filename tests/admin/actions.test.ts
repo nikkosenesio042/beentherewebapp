@@ -39,7 +39,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { deleteCafe, saveCafe, setPublished } from "@/app/admin/(protected)/cafes/actions";
+import { deleteCafe, publishCafes, saveCafe, setPublished } from "@/app/admin/(protected)/cafes/actions";
 import type { CafeInput } from "@/lib/cafeInput";
 
 const imgs = [1, 2, 3, 4, 5].map((n) => ({ path: `c/${n}.webp`, width: 900, height: 1600 }));
@@ -124,5 +124,49 @@ describe("admin cafe actions", () => {
     await setPublished(id, true);
     await expect(saveCafe(input({ id, images: [], coverIndex: 0 }))).rejects.toThrow();
     expect(db.cafe_images).toHaveLength(1);
+  });
+});
+
+describe("publishCafes (several at once)", () => {
+  const UUID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  async function seed(withPhotos: boolean[]) {
+    const ids: string[] = [];
+    for (const [i, has] of withPhotos.entries()) {
+      const r = await saveCafe(input({ name: `Cafe ${i}`, images: has ? imgs.slice(0, 1) : [], coverIndex: 0 }));
+      ids.push(r.id);
+    }
+    return ids;
+  }
+  it("does nothing when the caller is not an admin", async () => {
+    const ids = await seed([true]);
+    db.writes = 0;
+    requireAdmin.mockRejectedValue(new Error("REDIRECT"));
+    await expect(publishCafes(ids)).rejects.toThrow();
+    expect(db.writes).toBe(0);
+  });
+  it("publishes up to five cafes that all have photos", async () => {
+    const ids = await seed([true, true, true, true, true]);
+    await publishCafes(ids);
+    expect(db.cafes.every((c) => c.status === "published")).toBe(true);
+  });
+  it("refuses more than five, none, duplicates and anything that is not an id, writing nothing", async () => {
+    const ids = await seed([true, true, true, true, true, true]);
+    db.writes = 0;
+    await expect(publishCafes(ids)).rejects.toThrow(/5/);
+    await expect(publishCafes([])).rejects.toThrow();
+    await expect(publishCafes([ids[0], ids[0]])).rejects.toThrow();
+    await expect(publishCafes(["nope"])).rejects.toThrow();
+    expect(db.writes).toBe(0);
+  });
+  it("refuses the whole batch when any cafe has no photo (all or nothing)", async () => {
+    const ids = await seed([true, false, true]);
+    db.writes = 0;
+    await expect(publishCafes(ids)).rejects.toThrow(/photo/i);
+    expect(db.writes).toBe(0);
+    expect(db.cafes.some((c) => c.status === "published")).toBe(false);
+  });
+  it("refuses an id that is not a cafe", async () => {
+    await seed([true]);
+    await expect(publishCafes([UUID(9)])).rejects.toThrow();
   });
 });

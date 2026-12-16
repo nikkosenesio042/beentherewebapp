@@ -94,3 +94,30 @@ export async function deleteCafe(id: string): Promise<void> {
   if (paths.length) await supabase.storage.from("cafe-images").remove(paths);
   refresh(((cafe ?? []) as { slug: string }[]).map((r) => r.slug));
 }
+
+const MAX_BULK_PUBLISH = 5;
+
+/** Publishes several draft cafes at once (at most 5, so the site's first load stays light). All or nothing: every cafe needs a photo. */
+export async function publishCafes(ids: string[]): Promise<void> {
+  await requireAdmin();
+  if (!Array.isArray(ids) || ids.length === 0) throw new Error("Choose at least one cafe.");
+  if (ids.length > MAX_BULK_PUBLISH) throw new Error(`Publish up to ${MAX_BULK_PUBLISH} cafes at a time.`);
+  if (!ids.every((id) => typeof id === "string" && id.length > 0) || new Set(ids).size !== ids.length) throw new Error("Invalid selection.");
+  const supabase = await createServerClient();
+
+  // Check everything first so a bad pick leaves the others untouched.
+  const slugs: string[] = [];
+  for (const id of ids) {
+    const { data: cafe } = await supabase.from("cafes").select("slug").eq("id", id);
+    const slug = (cafe as { slug: string }[] | null)?.[0]?.slug;
+    if (!slug) throw new Error("One of the cafes no longer exists.");
+    const { data: photos } = await supabase.from("cafe_images").select("path").eq("cafe_id", id);
+    if (!photos || photos.length < MIN_PHOTOS_TO_PUBLISH) throw new Error("Every cafe needs at least one photo before it can be published.");
+    slugs.push(slug);
+  }
+  for (const id of ids) {
+    const { error } = await supabase.from("cafes").update({ status: "published" }).eq("id", id);
+    if (error) throw new Error("Could not publish. Please try again.");
+  }
+  refresh(slugs);
+}

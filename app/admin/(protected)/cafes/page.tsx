@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CafeList } from "@/components/admin/CafeList";
 import { requireAdmin } from "@/lib/admin";
 import { rowToCafe, type CafeRow } from "@/lib/mappers";
 import { createServerClient } from "@/lib/supabase/server";
@@ -23,23 +24,9 @@ export default async function AdminCafes() {
       {cafes.length === 0 ? (
         <p className="text-body text-neutral-800">No cafes yet. Add your first one.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {cafes.map((c) => (
-            <li key={c.id}>
-              <Link href={`/admin/cafes/${c.id}`} className="flex items-center gap-3 rounded-2xl bg-neutral-50 p-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.coverImageUrl} alt="" className="h-16 w-9 rounded-lg object-cover" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-h2 text-neutral-800">{c.name}</span>
-                  <span className="block truncate text-body-small text-neutral-600">{c.city}</span>
-                </span>
-                <span className={`rounded-full px-3 py-1 text-body-small ${c.status === "published" ? "bg-green-500 text-white" : "bg-neutral-100 text-neutral-800"}`}>
-                  {c.status === "published" ? "Published" : "Draft"}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <CafeList
+          items={cafes.map((c) => ({ id: c.id, name: c.name, city: c.city, coverUrl: c.coverImageUrl, published: c.status === "published", photoCount: c.images.length }))}
+        />
       )}
     </div>
   );

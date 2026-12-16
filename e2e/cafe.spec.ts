@@ -59,9 +59,10 @@ test.describe("on a phone", () => {
     const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
     await expect(tt).toHaveCount(1);
     const [a, b, sheet] = await Promise.all([tt.boundingBox(), ig.boundingBox(), page.getByRole("region", { name: "Cafe details" }).boundingBox()]);
-    // One row spanning the page margins (16px each side), 8px apart, 16px above the sheet.
-    expect(a!.x).toBeCloseTo(16, 0);
-    expect(b!.x + b!.width).toBeCloseTo(390 - 16, 0);
+    // One centred row, 8px apart, inside the 16px page margins, 16px above the sheet.
+    expect((a!.x + b!.x + b!.width) / 2).toBeCloseTo(195, 0);
+    expect(a!.x).toBeGreaterThanOrEqual(16);
+    expect(b!.x + b!.width).toBeLessThanOrEqual(390 - 16 + 0.5);
     expect(b!.x - (a!.x + a!.width)).toBeCloseTo(8, 0);
     expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
     expect(sheet!.y - (a!.y + a!.height)).toBeCloseTo(16, 0);
@@ -83,6 +84,9 @@ test.describe("on a phone", () => {
     const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
     const [a, b] = await Promise.all([tt.boundingBox(), ig.boundingBox()]);
     expect(Math.abs(a!.y - b!.y)).toBeGreaterThan(20); // two rows
+    // Each row is centred on the screen.
+    expect(a!.x + a!.width / 2).toBeCloseTo(180, 0);
+    expect(b!.x + b!.width / 2).toBeCloseTo(180, 0);
     for (const chip of [tt, ig]) {
       await expect(chip).toHaveCSS("font-size", "14px");
       expect(await chip.locator("span").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

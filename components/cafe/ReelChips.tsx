@@ -11,12 +11,12 @@ type Props = {
 };
 
 const CHIP = "inline-flex max-w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white bg-black/30 px-3 text-white backdrop-blur-sm";
-// Phone: Body text (14px), 32px high, one row that stretches across the margins; stacks if it cannot fit.
+// Phone: Body text (14px), 32px high, centred; stacks into two centred rows if one row cannot fit.
 // Desktop: small text (12px), 26px high, centred.
-const SIZE = { phone: "h-8 text-body max-md:flex-auto", desktop: "h-[26px] text-body-small" } as const;
+const SIZE = { phone: "h-8 text-body", desktop: "h-[26px] text-body-small" } as const;
 
 const WRAP = {
-  phone: "absolute inset-x-0 bottom-full flex flex-wrap gap-2 px-4 pb-4 transition-opacity duration-150 motion-reduce:transition-none md:hidden",
+  phone: "absolute inset-x-0 bottom-full flex flex-wrap justify-center gap-2 px-4 pb-4 transition-opacity duration-150 motion-reduce:transition-none md:hidden",
   desktop: "absolute inset-x-4 bottom-4 flex flex-wrap justify-center gap-2 max-md:hidden",
   none: "flex flex-wrap justify-center gap-2",
 } as const;

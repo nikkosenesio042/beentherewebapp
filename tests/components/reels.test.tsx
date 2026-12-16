@@ -64,14 +64,14 @@ describe("reel chips on the cafe page", () => {
     expect(phone.closest("[data-sheet]")).not.toBeNull(); // moves with the sheet
     expect(desktop.closest("[data-sheet]")).toBeNull(); // fixed to the photo
   });
-  it("on phones the chips are 14px Body text in a 32px chip, wrap rather than cut the text, and sit just above the sheet", () => {
+  it("on phones the chips are centred 14px Body text in a 32px chip, wrap rather than cut the text, and sit just above the sheet", () => {
     render(<CafeDetails cafe={cafe} comments={[]} glimpse="hi" />);
     const phone = document.querySelector('[data-reel-chips="phone"]') as HTMLElement;
-    expect(phone).toHaveClass("absolute", "bottom-full", "px-4", "pb-4", "flex-wrap");
+    expect(phone).toHaveClass("absolute", "bottom-full", "px-4", "pb-4", "flex-wrap", "justify-center");
     phone.querySelectorAll("a").forEach((a) => {
       expect(a).toHaveClass("text-body", "h-8");
       expect(a).not.toHaveClass("text-body-small");
-      expect(a).toHaveClass("max-md:flex-auto");
+      expect(a).not.toHaveClass("max-md:flex-auto"); // chips keep their own width and sit centred
     });
   });
   it("on desktop the chips are small 12px text, centred at the bottom of the photo and wrap if the photo is narrow", () => {

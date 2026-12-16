@@ -11,6 +11,14 @@ function clientIp(req: Request): string {
   return fwd || req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
+/** Turns a Supabase error into a log-safe Error: code, message, details and hint only (no keys, no visitor text). */
+function describe(err: { message?: string; code?: string; details?: string; hint?: string }): Error {
+  const parts = [`code=${err.code ?? "none"}`, `message=${err.message || "(empty)"}`];
+  if (err.details) parts.push(`details=${err.details}`);
+  if (err.hint) parts.push(`hint=${err.hint}`);
+  return new Error(parts.join(" | "));
+}
+
 export async function POST(req: Request) {
   let data: { cafeId?: unknown; nickname?: unknown; body?: unknown; turnstileToken?: unknown };
   try {
@@ -44,19 +52,19 @@ export async function POST(req: Request) {
     const ipHash = hashIp(ip);
     const since = new Date(Date.now() - WINDOW_MS).toISOString();
     const { count, error: countError } = await db.from("comments").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", since);
-    if (countError) throw new Error(countError.message);
+    if (countError) throw describe(countError);
     if (isRateLimited(count ?? 0)) {
       return Response.json({ errors: { body: "You're commenting too fast. Please try again in a few minutes." } }, { status: 429 });
     }
     const { data: cafe, error: cafeError } = await db.from("cafes").select("id").eq("id", data.cafeId).eq("status", "published").maybeSingle();
-    if (cafeError) throw new Error(cafeError.message);
+    if (cafeError) throw describe(cafeError);
     if (!cafe) return Response.json({ errors: { body: "Cafe not found." } }, { status: 404 });
     const { error } = await db.from("comments").insert({ cafe_id: cafe.id, nickname: result.value.nickname, body: result.value.body, status: "pending", ip_hash: ipHash });
-    if (error) throw new Error(error.message);
+    if (error) throw describe(error);
     return Response.json({ status: "pending" }, { status: 201 });
   } catch (e) {
     // Shown in Vercel's runtime logs so the owners can see why (never includes keys or visitor text).
-    console.error("comments: could not save a comment:", e instanceof Error ? e.message : "unknown error");
+    console.error("comments: could not save a comment:", e instanceof Error && e.message ? e.message : "no message");
     return Response.json({ errors: { body: "Something went wrong. Please try again." } }, { status: 500 });
   }
 }

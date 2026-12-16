@@ -1,0 +1,36 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const saveCafe = vi.fn();
+vi.mock("@/app/admin/(protected)/cafes/actions", () => ({ saveCafe: (i: unknown) => saveCafe(i), setPublished: vi.fn(), deleteCafe: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/components/admin/RichTextEditor", () => ({ RichTextEditor: () => <div /> }));
+vi.mock("@/components/admin/PlacePicker", () => ({ PlacePicker: () => <div /> }));
+vi.mock("@/components/admin/PhotoManager", () => ({ PhotoManager: () => <div /> }));
+
+import { CafeForm, EMPTY_CAFE } from "@/components/admin/CafeForm";
+
+const photos = [1, 2, 3, 4, 5].map((n) => ({ path: `${n}.webp`, width: 9, height: 16 }));
+const filled = { ...EMPTY_CAFE, name: "Foam", address: "1 St", city: "Antipolo", lat: "14.6", lng: "121.1", photos };
+
+beforeEach(() => saveCafe.mockReset().mockResolvedValue({ id: "1", slug: "foam" }));
+
+describe("CafeForm reel links", () => {
+  it("shows an error and does not save a look-alike link", async () => {
+    render(<CafeForm initial={{ ...filled, tiktokReelUrl: "https://evil.com/tiktok.com" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(await screen.findByText(/full https link from tiktok\.com/)).toBeInTheDocument();
+    expect(saveCafe).not.toHaveBeenCalled();
+  });
+  it("saves real reel links", async () => {
+    render(<CafeForm initial={{ ...filled, tiktokReelUrl: "https://www.tiktok.com/@a/video/1", instagramReelUrl: "https://www.instagram.com/reel/x/" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ tiktokReelUrl: "https://www.tiktok.com/@a/video/1", instagramReelUrl: "https://www.instagram.com/reel/x/" }));
+  });
+  it("has labelled fields for both reel links", () => {
+    render(<CafeForm initial={filled} />);
+    expect(screen.getByLabelText(/TikTok reel link/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Instagram reel link/)).toBeInTheDocument();
+  });
+});

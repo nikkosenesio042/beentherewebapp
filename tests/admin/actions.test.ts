@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const requireAdmin = vi.fn();
+vi.mock("@/lib/admin", () => ({ requireAdmin: () => requireAdmin() }));
+vi.mock("next/navigation", () => ({ redirect: (t: string) => { throw new Error(`REDIRECT:${t}`); } }));
+
+type Row = Record<string, unknown>;
+const db = { cafes: [] as Row[], cafe_images: [] as Row[], writes: 0, removed: [] as string[] };
+function table(name: "cafes" | "cafe_images") {
+  let filter: [string, unknown] | null = null;
+  let op: "select" | "insert" | "update" | "delete" = "select";
+  let payload: Row | Row[] | null = null;
+  const run = () => {
+    const rows = db[name];
+    const match = (r: Row) => !filter || r[filter[0]] === filter[1];
+    if (op === "insert") {
+      db.writes++;
+      const made = ([payload].flat() as Row[]).map((p) => ({ id: `id${rows.length + 1}`, ...p }));
+      rows.push(...made);
+      return { data: made, error: null };
+    }
+    if (op === "update") { db.writes++; rows.filter(match).forEach((r) => Object.assign(r, payload)); return { data: null, error: null }; }
+    if (op === "delete") { db.writes++; db[name] = rows.filter((r) => !match(r)); return { data: null, error: null }; }
+    return { data: rows.filter(match), error: null };
+  };
+  const q: Record<string, unknown> = {
+    select: () => q, insert: (p: Row | Row[]) => { op = "insert"; payload = p; return q; },
+    update: (p: Row) => { op = "update"; payload = p; return q; }, delete: () => { op = "delete"; return q; },
+    eq: (c: string, v: unknown) => { filter = [c, v]; return q; },
+    single: () => { const r = run(); return Promise.resolve({ data: (r.data as Row[])?.[0] ?? null, error: null }); },
+    then: (res: (v: unknown) => unknown) => Promise.resolve(run()).then(res),
+  };
+  return q;
+}
+vi.mock("@/lib/supabase/server", () => ({
+  createServerClient: async () => ({
+    from: (n: "cafes" | "cafe_images") => table(n),
+    storage: { from: () => ({ remove: async (p: string[]) => { db.removed.push(...p); return { error: null }; } }) },
+  }),
+}));
+
+import { deleteCafe, saveCafe, setPublished } from "@/app/admin/(protected)/cafes/actions";
+import type { CafeInput } from "@/lib/cafeInput";
+
+const imgs = [1, 2, 3, 4, 5].map((n) => ({ path: `c/${n}.webp`, width: 900, height: 1600 }));
+const input = (over: Partial<CafeInput> = {}): CafeInput => ({
+  name: "Foam Coffee", address: "1 Main St", city: "Antipolo", lat: 14.6, lng: 121.1, openingHours: "",
+  instagramHandle: "", tiktokReelUrl: "", instagramReelUrl: "", descriptionHtml: "<p>x</p>", images: imgs, coverIndex: 0, ...over,
+});
+
+beforeEach(() => {
+  db.cafes = []; db.cafe_images = []; db.writes = 0; db.removed = [];
+  requireAdmin.mockReset(); requireAdmin.mockResolvedValue({ id: "a", email: "a@x.com" });
+});
+
+describe("admin cafe actions", () => {
+  it("do nothing when the caller is not an admin", async () => {
+    requireAdmin.mockRejectedValue(new Error("REDIRECT:/admin/login"));
+    await expect(saveCafe(input())).rejects.toThrow("REDIRECT");
+    await expect(deleteCafe("x")).rejects.toThrow("REDIRECT");
+    await expect(setPublished("x", true)).rejects.toThrow("REDIRECT");
+    expect(db.writes).toBe(0);
+  });
+  it("stores sanitized description html", async () => {
+    await saveCafe(input({ descriptionHtml: "<p>hi</p><script>alert(1)</script>" }));
+    expect(db.cafes[0].description_html).toBe("<p>hi</p>");
+  });
+  it("gives two cafes with the same name unique slugs", async () => {
+    const a = await saveCafe(input());
+    const b = await saveCafe(input());
+    expect(a.slug).toBe("foam-coffee");
+    expect(b.slug).toBe("foam-coffee-2");
+  });
+  it("keeps the existing slug when editing", async () => {
+    const a = await saveCafe(input());
+    const again = await saveCafe(input({ id: a.id, name: "Foam Coffee Roasters" }));
+    expect(again.slug).toBe("foam-coffee");
+  });
+  it("rejects invalid input without writing", async () => {
+    await expect(saveCafe(input({ images: imgs.slice(0, 4) }))).rejects.toThrow();
+    await expect(saveCafe(input({ name: " " }))).rejects.toThrow();
+    await expect(saveCafe(input({ lat: 200 }))).rejects.toThrow();
+    expect(db.writes).toBe(0);
+  });
+  it("saves images in order with exactly one cover and the reel links", async () => {
+    await saveCafe(input({ coverIndex: 2, tiktokReelUrl: "https://www.tiktok.com/@a/video/1" }));
+    expect(db.cafes[0].tiktok_reel_url).toBe("https://www.tiktok.com/@a/video/1");
+    expect(db.cafes[0].instagram_reel_url).toBeNull();
+    expect(db.cafe_images.map((i) => i.position)).toEqual([0, 1, 2, 3, 4]);
+    expect(db.cafe_images.filter((i) => i.is_cover).map((i) => i.path)).toEqual(["c/3.webp"]);
+  });
+  it("never sends published_at (the database stamps it once, on first publish)", async () => {
+    await saveCafe(input());
+    expect(db.cafes[0]).not.toHaveProperty("published_at");
+    await setPublished(String(db.cafes[0].id), true);
+    expect(db.cafes[0]).toMatchObject({ status: "published" });
+    expect(db.cafes[0]).not.toHaveProperty("published_at");
+    await setPublished(String(db.cafes[0].id), false);
+    expect(db.cafes[0]).toMatchObject({ status: "draft" });
+  });
+});

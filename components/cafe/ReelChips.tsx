@@ -4,7 +4,7 @@ import { reelLink } from "@/lib/urls";
 type Props = {
   tiktokUrl: string | null;
   instagramUrl: string | null;
-  /** phone: rides on top of the bottom sheet; desktop: bottom-left of the photo. */
+  /** phone: rides on top of the bottom sheet; desktop: centred at the bottom of the photo, one row. */
   placement?: "phone" | "desktop";
   /** Phone only: fade out while the sheet is being opened. */
   faded?: boolean;
@@ -17,7 +17,7 @@ const SIZE = { phone: "h-8 text-body", desktop: "h-[26px] text-body-small" } as 
 
 const WRAP = {
   phone: "absolute inset-x-0 bottom-full flex flex-wrap justify-center gap-2 px-4 pb-4 transition-opacity duration-150 motion-reduce:transition-none md:hidden",
-  desktop: "absolute inset-x-4 bottom-4 flex flex-wrap justify-center gap-2 max-md:hidden",
+  desktop: "@container absolute inset-x-3 bottom-4 flex flex-nowrap justify-center gap-2 max-md:hidden",
   none: "flex flex-wrap justify-center gap-2",
 } as const;
 
@@ -27,21 +27,27 @@ export function ReelChips({ tiktokUrl, instagramUrl, placement, faded = false }:
   const instagram = reelLink(instagramUrl, "instagram");
   if (!tiktok && !instagram) return null;
   const size = SIZE[placement === "phone" ? "phone" : "desktop"];
+  // Desktop: the photo can be narrow, so the chips stay in one row and drop "Watch it on" when both would not fit.
+  const prefix = placement === "desktop" ? "hidden @min-[350px]:inline" : "";
   return (
     <div
       data-reel-chips={placement}
       className={`${WRAP[placement ?? "none"]} ${placement === "phone" && faded ? "pointer-events-none opacity-0" : ""}`}
     >
       {tiktok && (
-        <a href={tiktok} target="_blank" rel="noopener noreferrer" className={`${CHIP} ${size}`}>
+        <a href={tiktok} target="_blank" rel="noopener noreferrer" aria-label="Watch it on Tiktok" className={`${CHIP} ${size}`}>
           <IconBrandTiktok size={16} aria-hidden />
-          <span className="truncate">Watch it on Tiktok</span>
+          <span className="truncate">
+            <span className={prefix}>Watch it on </span>Tiktok
+          </span>
         </a>
       )}
       {instagram && (
-        <a href={instagram} target="_blank" rel="noopener noreferrer" className={`${CHIP} ${size}`}>
+        <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Watch it on Instagram" className={`${CHIP} ${size}`}>
           <IconBrandInstagram size={16} aria-hidden />
-          <span className="truncate">Watch it on Instagram</span>
+          <span className="truncate">
+            <span className={prefix}>Watch it on </span>Instagram
+          </span>
         </a>
       )}
     </div>

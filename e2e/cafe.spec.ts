@@ -69,7 +69,7 @@ test.describe("on a phone", () => {
     // Body-size (14px) text in a 32px-high chip, nothing cut off.
     expect(a!.height).toBeCloseTo(32, 0);
     await expect(tt).toHaveCSS("font-size", "14px");
-    for (const chip of [tt, ig]) expect(await chip.locator("span").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    for (const chip of [tt, ig]) expect(await chip.locator("span.truncate").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(tt).toHaveAttribute("target", "_blank");
     // They fade away when the sheet opens, so they never crowd the top buttons.
     await page.getByRole("button", { name: "Expand details" }).click();
@@ -89,7 +89,7 @@ test.describe("on a phone", () => {
     expect(b!.x + b!.width / 2).toBeCloseTo(180, 0);
     for (const chip of [tt, ig]) {
       await expect(chip).toHaveCSS("font-size", "14px");
-      expect(await chip.locator("span").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect(await chip.locator("span.truncate").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
   });
 
@@ -130,6 +130,21 @@ test.describe("on a desktop", () => {
     expect(a!.x).toBeGreaterThanOrEqual(photo!.x);
     expect(b!.x + b!.width).toBeLessThanOrEqual(photo!.x + photo!.width);
   });
+
+  for (const [w, h] of [[1000, 700], [800, 1100], [1280, 800]]) {
+    test(`the reel chips stay side by side in one centred row at ${w}x${h}`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/cafe/sanfo-coffee");
+      const tt = page.getByRole("link", { name: "Watch it on Tiktok" }).filter({ visible: true });
+      const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
+      const [a, b, photo] = await Promise.all([tt.boundingBox(), ig.boundingBox(), page.getByRole("group", { name: "Sanfo Coffee photos" }).boundingBox()]);
+      expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
+      expect(b!.x).toBeGreaterThan(a!.x + a!.width);
+      expect(a!.x).toBeGreaterThanOrEqual(photo!.x);
+      expect(b!.x + b!.width).toBeLessThanOrEqual(photo!.x + photo!.width);
+      expect(Math.abs((a!.x + b!.x + b!.width) / 2 - (photo!.x + photo!.width / 2))).toBeLessThan(2);
+    });
+  }
 
   for (const [w, h] of [[1280, 800], [1920, 1200], [2560, 1440], [1024, 700], [800, 1100]]) {
     test(`the cafe pop-up has a maximum size, is centred, and keeps a 9:16 portrait photo at ${w}x${h}`, async ({ page }) => {

@@ -74,11 +74,13 @@ describe("reel chips on the cafe page", () => {
       expect(a).not.toHaveClass("max-md:flex-auto"); // chips keep their own width and sit centred
     });
   });
-  it("on desktop the chips are small 12px text, centred at the bottom of the photo and wrap if the photo is narrow", () => {
+  it("on desktop the chips are small 12px text, centred at the bottom of the photo in ONE row (never stacked), shortening to Tiktok / Instagram when the photo is narrow", () => {
     render(<CafeDetails cafe={cafe} comments={[]} glimpse="hi" />);
     const desktop = document.querySelector('[data-reel-chips="desktop"]') as HTMLElement;
-    expect(desktop).toHaveClass("absolute", "bottom-4", "inset-x-4", "justify-center", "flex-wrap");
+    expect(desktop).toHaveClass("absolute", "bottom-4", "inset-x-3", "justify-center", "flex-nowrap", "@container");
+    expect(desktop).not.toHaveClass("flex-wrap");
     expect(desktop).not.toHaveClass("left-4");
+    desktop.querySelectorAll("a").forEach((a) => expect(a.querySelector("span span")).toHaveClass("hidden", "@min-[350px]:inline"));
     desktop.querySelectorAll("a").forEach((a) => expect(a).toHaveClass("text-body-small"));
   });
   it("on phones the chips fade away once the sheet is opening, so they never crowd the top buttons", async () => {

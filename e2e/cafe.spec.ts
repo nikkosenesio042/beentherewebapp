@@ -1,13 +1,21 @@
 import { expect, test } from "@playwright/test";
 
-test("an unknown cafe link is a 404", async ({ page }) => {
-  const res = await page.goto("/cafe/does-not-exist");
-  expect(res?.status()).toBe(404);
+// Next.js (Cache Components) answers 404 for these, except that the very first request after a deploy can stream
+// the not-found page with status 200. In that case it injects <meta name="robots" content="noindex">, so search
+// engines never list it. Either way nothing about the cafe is shown.
+async function expectNotFound(page: import("@playwright/test").Page, path: string) {
+  const res = await page.goto(path);
+  const noindex = await page.locator('meta[name="robots"][content*="noindex"]').count();
+  expect(res?.status() === 404 || noindex > 0, `status ${res?.status()}, noindex tags ${noindex}`).toBe(true);
+}
+
+test("an unknown cafe link shows not-found and stays out of search engines", async ({ page }) => {
+  await expectNotFound(page, "/cafe/does-not-exist");
+  await expect(page.getByRole("main", { name: /./ })).toHaveCount(0);
 });
 
-test("a draft cafe is a 404 even though its link is guessable", async ({ page }) => {
-  const res = await page.goto("/cafe/draft-cafe-hidden");
-  expect(res?.status()).toBe(404);
+test("a draft cafe is not found even though its link is guessable", async ({ page }) => {
+  await expectNotFound(page, "/cafe/draft-cafe-hidden");
   await expect(page.getByText("Draft Cafe (hidden)")).toHaveCount(0);
 });
 

@@ -49,3 +49,39 @@ Vercel → Domains → add it; then add it to the Google key's website list, to 
 Home shows the real map and your real cafes (never "sample" cafes) · open a cafe · comment flow above · `/admin` login works · `/privacy` loads.
 
 Safety net: if Supabase variables are missing on production the site shows an error rather than fake cafes, and the comment form refuses to post.
+
+---
+
+# Publishing checklist (when you decide to go public)
+
+The site already works at your `vercel.app` address: anyone with the link can use it. "Publishing" just means making it official and sharing it. Do these in order.
+
+**A. Tidy up (about 10 minutes)**
+1. `/admin/comments` → delete any test comments.
+2. `/admin/cafes` → make sure every cafe you want visible is **Published**, drafts stay hidden.
+3. Privacy page: replace the three `[TO CONFIRM …]` lines (how long you keep comments, rejected comments and hashed IP addresses; whether Google/Cloudflare set cookies) and tell Claude, who removes the "hide from search engines" tag on `/privacy`.
+
+**B. Protect your wallet (Google, one time)**
+4. console.cloud.google.com → Billing → **Budgets & alerts** → budget about $5, alerts at 50% and 100%.
+5. APIs & Services → Maps JavaScript API → **Quotas** → cap map loads per day (about 300).
+6. Credentials → your key → Website restrictions → keep only `https://beentherewebapp.vercel.app/*` (and your custom domain later). Remove the long branch address and any `*.vercel.app` wildcard.
+
+**C. Make `main` the production branch (so test work never goes live by accident)**
+7. GitHub → merge `claude/loving-euler-s1bz2q` into `main` (ask Claude to do it, or press **Merge** on a pull request).
+8. Vercel → Settings → **Environments → Production** (or Git) → Production Branch = `main` → save.
+9. Check Settings → Environment Variables: every name in the table above is ticked for **Production**.
+10. Deployments → redeploy the latest `main` build, wait for **Ready**.
+
+**D. Final check on the live address**
+11. Home shows the real map and your real cafes (no "[DEMO]" or sample cafes).
+12. Open a cafe, post a test comment, approve it in admin, delete it.
+13. `/admin` signs you in; `/privacy` opens; share preview looks right when you paste the link into Instagram/TikTok bio or a message.
+
+**E. Share it**
+14. Put the link in your bio. Optional later: a custom domain (section 7 above).
+
+**Good to know**
+- Vercel's free "Hobby" plan is for personal, non-commercial use. If the site ever earns money (ads, sponsorships shown on it), move to a paid plan.
+- Adding cafes in admin goes live immediately; no redeploy needed.
+- If keys or variables are ever wrong, the site shows an error instead of fake cafes, and comments are refused: you won't mislead visitors.
+- Never put keys in chat or in GitHub; only in Vercel's variable screen.

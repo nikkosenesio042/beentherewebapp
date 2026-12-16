@@ -95,14 +95,18 @@ export async function deleteCafe(id: string): Promise<void> {
   refresh(((cafe ?? []) as { slug: string }[]).map((r) => r.slug));
 }
 
-const MAX_BULK_PUBLISH = 5;
+const MAX_BULK = 5;
+
+function checkIds(ids: string[]) {
+  if (!Array.isArray(ids) || ids.length === 0) throw new Error("Choose at least one cafe.");
+  if (ids.length > MAX_BULK) throw new Error(`Choose up to ${MAX_BULK} cafes at a time.`);
+  if (!ids.every((id) => typeof id === "string" && id.length > 0) || new Set(ids).size !== ids.length) throw new Error("Invalid selection.");
+}
 
 /** Publishes several draft cafes at once (at most 5, so the site's first load stays light). All or nothing: every cafe needs a photo. */
 export async function publishCafes(ids: string[]): Promise<void> {
   await requireAdmin();
-  if (!Array.isArray(ids) || ids.length === 0) throw new Error("Choose at least one cafe.");
-  if (ids.length > MAX_BULK_PUBLISH) throw new Error(`Publish up to ${MAX_BULK_PUBLISH} cafes at a time.`);
-  if (!ids.every((id) => typeof id === "string" && id.length > 0) || new Set(ids).size !== ids.length) throw new Error("Invalid selection.");
+  checkIds(ids);
   const supabase = await createServerClient();
 
   // Check everything first so a bad pick leaves the others untouched.
@@ -118,6 +122,25 @@ export async function publishCafes(ids: string[]): Promise<void> {
   for (const id of ids) {
     const { error } = await supabase.from("cafes").update({ status: "published" }).eq("id", id);
     if (error) throw new Error("Could not publish. Please try again.");
+  }
+  refresh(slugs);
+}
+
+/** Takes several cafes off the site at once (back to draft; nothing is deleted). All or nothing. */
+export async function unpublishCafes(ids: string[]): Promise<void> {
+  await requireAdmin();
+  checkIds(ids);
+  const supabase = await createServerClient();
+  const slugs: string[] = [];
+  for (const id of ids) {
+    const { data: cafe } = await supabase.from("cafes").select("slug").eq("id", id);
+    const slug = (cafe as { slug: string }[] | null)?.[0]?.slug;
+    if (!slug) throw new Error("One of the cafes no longer exists.");
+    slugs.push(slug);
+  }
+  for (const id of ids) {
+    const { error } = await supabase.from("cafes").update({ status: "draft" }).eq("id", id);
+    if (error) throw new Error("Could not unpublish. Please try again.");
   }
   refresh(slugs);
 }

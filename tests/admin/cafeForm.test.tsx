@@ -44,4 +44,15 @@ describe("CafeForm reel links", () => {
     expect(await screen.findByText(/Add at least one photo before publishing/)).toBeInTheDocument();
     expect(saveCafe).not.toHaveBeenCalled();
   });
+  it("does not need either reel link: blank links save, and only the filled one is sent", async () => {
+    render(<CafeForm initial={{ ...filled, tiktokReelUrl: "", instagramReelUrl: "" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ tiktokReelUrl: "", instagramReelUrl: "" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("accepts a TikTok link on its own", async () => {
+    render(<CafeForm initial={{ ...filled, tiktokReelUrl: "https://www.tiktok.com/@a/video/1", instagramReelUrl: "" }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ tiktokReelUrl: "https://www.tiktok.com/@a/video/1", instagramReelUrl: "" }));
+  });
 });

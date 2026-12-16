@@ -39,7 +39,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-import { deleteCafe, publishCafes, saveCafe, setPublished } from "@/app/admin/(protected)/cafes/actions";
+import { deleteCafe, publishCafes, saveCafe, setPublished, unpublishCafes } from "@/app/admin/(protected)/cafes/actions";
 import type { CafeInput } from "@/lib/cafeInput";
 
 const imgs = [1, 2, 3, 4, 5].map((n) => ({ path: `c/${n}.webp`, width: 900, height: 1600 }));
@@ -168,5 +168,38 @@ describe("publishCafes (several at once)", () => {
   it("refuses an id that is not a cafe", async () => {
     await seed([true]);
     await expect(publishCafes([UUID(9)])).rejects.toThrow();
+  });
+});
+
+describe("unpublishCafes (several at once)", () => {
+  async function live(n: number) {
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) ids.push((await saveCafe(input({ name: `Live ${i}`, images: imgs.slice(0, 1), coverIndex: 0 }))).id);
+    await publishCafes(ids.slice(0, 5));
+    return ids;
+  }
+  it("does nothing when the caller is not an admin", async () => {
+    const ids = await live(2);
+    db.writes = 0;
+    requireAdmin.mockRejectedValue(new Error("REDIRECT"));
+    await expect(unpublishCafes(ids)).rejects.toThrow();
+    expect(db.writes).toBe(0);
+    expect(db.cafes.every((c) => c.status === "published")).toBe(true);
+  });
+  it("moves the chosen cafes back to draft and keeps their photos", async () => {
+    const ids = await live(3);
+    await unpublishCafes([ids[0], ids[2]]);
+    expect(db.cafes.map((c) => c.status)).toEqual(["draft", "published", "draft"]);
+    expect(db.cafe_images).toHaveLength(3);
+  });
+  it("refuses more than five, none, duplicates and unknown cafes, changing nothing", async () => {
+    const ids = await live(5);
+    db.writes = 0;
+    await expect(unpublishCafes([...ids, "extra"])).rejects.toThrow(/5/);
+    await expect(unpublishCafes([])).rejects.toThrow();
+    await expect(unpublishCafes([ids[0], ids[0]])).rejects.toThrow();
+    await expect(unpublishCafes([ids[0], "nope"])).rejects.toThrow();
+    expect(db.writes).toBe(0);
+    expect(db.cafes.every((c) => c.status === "published")).toBe(true);
   });
 });

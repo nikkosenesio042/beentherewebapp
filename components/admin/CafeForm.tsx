@@ -95,10 +95,10 @@ export function CafeForm({ initial }: { initial: CafeFormInitial }) {
         <div className="md:col-span-2"><Field label="Address" error={errors.address}><input className={input} {...text("address")} /></Field></div>
         <Field label="Opening hours"><input className={input} placeholder="e.g. Daily 8am–9pm" {...text("openingHours")} /></Field>
         <Field label="Cafe's Instagram handle" hint="Without the @."><input className={input} {...text("instagramHandle")} /></Field>
-        <Field label="TikTok reel link" hint="The link to your reel of this cafe on tiktok.com. Visitors tap “Watch it on Tiktok” to open it." error={errors.tiktokReelUrl}>
+        <Field label="TikTok reel link (optional)" hint="Your reel of this cafe on tiktok.com. Leave it blank and the “Watch it on” TikTok chip is hidden." error={errors.tiktokReelUrl}>
           <input className={input} type="url" inputMode="url" placeholder="https://www.tiktok.com/@been.there.nz/video/…" {...text("tiktokReelUrl")} />
         </Field>
-        <Field label="Instagram reel link" hint="The link to your reel on instagram.com. Visitors tap “Watch it on Instagram”." error={errors.instagramReelUrl}>
+        <Field label="Instagram reel link (optional)" hint="Your reel on instagram.com. Leave it blank and the Instagram chip is hidden." error={errors.instagramReelUrl}>
           <input className={input} type="url" inputMode="url" placeholder="https://www.instagram.com/reel/…" {...text("instagramReelUrl")} />
         </Field>
       </div>

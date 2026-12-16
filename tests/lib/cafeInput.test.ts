@@ -28,14 +28,22 @@ describe("validateCafeInput", () => {
     expect(errs({ lng: -181 }).lng).toBeTruthy();
     expect(errs({ lat: NaN }).lat).toBeTruthy();
   });
-  it("needs 5 to 10 photos", () => {
-    expect(errs({ images: [1, 2, 3, 4].map(img) }).images).toBeTruthy();
+  it("allows a draft with no photos, or fewer than five, but never more than ten", () => {
+    expect(validateCafeInput(base({ images: [], coverIndex: 0 })).ok).toBe(true);
+    expect(validateCafeInput(base({ images: [1, 2].map(img) })).ok).toBe(true);
     expect(errs({ images: Array.from({ length: 11 }, (_, i) => img(i)) }).images).toBeTruthy();
     expect(errs({ images: Array.from({ length: 10 }, (_, i) => img(i)) }).images).toBeUndefined();
   });
-  it("needs a valid cover index", () => {
+  it("needs at least one photo only to publish", () => {
+    const r = validateCafeInput(base({ images: [], coverIndex: 0 }), { publish: true });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.errors.images).toMatch(/at least one photo/i);
+    expect(validateCafeInput(base({ images: [img(1)], coverIndex: 0 }), { publish: true }).ok).toBe(true);
+  });
+  it("needs a valid cover index when there are photos", () => {
     expect(errs({ coverIndex: 5 }).coverIndex).toBeTruthy();
     expect(errs({ coverIndex: -1 }).coverIndex).toBeTruthy();
+    expect(errs({ images: [], coverIndex: 3 }).coverIndex).toBeUndefined();
   });
   it("accepts blank reel links as none, and only real TikTok / Instagram https links", () => {
     const ok = validateCafeInput(base({ tiktokReelUrl: " https://www.tiktok.com/@a/video/1 ", instagramReelUrl: "" }));

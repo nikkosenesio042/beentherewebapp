@@ -1,7 +1,8 @@
 import { slugify } from "./cafes";
 import { reelLink } from "./urls";
 
-export const MIN_PHOTOS = 5;
+/** Photos are optional while a cafe is a draft; a published cafe needs at least one. */
+export const MIN_PHOTOS_TO_PUBLISH = 1;
 export const MAX_PHOTOS = 10;
 
 export interface CafeInput {
@@ -27,7 +28,7 @@ export interface CafeInput {
 export type CafeField = "name" | "address" | "city" | "lat" | "lng" | "slug" | "tiktokReelUrl" | "instagramReelUrl" | "images" | "coverIndex";
 export type ValidCafe = Omit<CafeInput, "tiktokReelUrl" | "instagramReelUrl"> & { tiktokReelUrl: string | null; instagramReelUrl: string | null };
 
-export function validateCafeInput(input: CafeInput): { ok: true; value: ValidCafe } | { ok: false; errors: Partial<Record<CafeField, string>> } {
+export function validateCafeInput(input: CafeInput, opts: { publish?: boolean } = {}): { ok: true; value: ValidCafe } | { ok: false; errors: Partial<Record<CafeField, string>> } {
   const errors: Partial<Record<CafeField, string>> = {};
   const name = input.name.trim();
   const address = input.address.trim();
@@ -38,10 +39,12 @@ export function validateCafeInput(input: CafeInput): { ok: true; value: ValidCaf
   if (!Number.isFinite(input.lat) || input.lat < -90 || input.lat > 90) errors.lat = "Latitude must be between -90 and 90.";
   if (!Number.isFinite(input.lng) || input.lng < -180 || input.lng > 180) errors.lng = "Longitude must be between -180 and 180.";
   if (input.slug?.trim() && !slugify(input.slug)) errors.slug = "Use letters and numbers for the web address.";
-  if (input.images.length < MIN_PHOTOS || input.images.length > MAX_PHOTOS) {
-    errors.images = `Add ${MIN_PHOTOS} to ${MAX_PHOTOS} photos (you have ${input.images.length}).`;
+  if (input.images.length > MAX_PHOTOS) {
+    errors.images = `You can add up to ${MAX_PHOTOS} photos (you have ${input.images.length}).`;
+  } else if (opts.publish && input.images.length < MIN_PHOTOS_TO_PUBLISH) {
+    errors.images = "Add at least one photo before publishing, or save it as a draft.";
   }
-  if (!Number.isInteger(input.coverIndex) || input.coverIndex < 0 || input.coverIndex >= input.images.length) {
+  if (input.images.length > 0 && (!Number.isInteger(input.coverIndex) || input.coverIndex < 0 || input.coverIndex >= input.images.length)) {
     errors.coverIndex = "Choose a cover photo.";
   }
 

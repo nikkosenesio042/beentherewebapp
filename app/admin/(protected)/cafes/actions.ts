@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import { slugify, uniqueSlug } from "@/lib/cafes";
-import { validateCafeInput, type CafeInput } from "@/lib/cafeInput";
+import { MIN_PHOTOS_TO_PUBLISH, validateCafeInput, type CafeInput } from "@/lib/cafeInput";
 import { sanitizeDescription } from "@/lib/sanitize";
 import { createServerClient } from "@/lib/supabase/server";
 
@@ -22,10 +22,13 @@ export async function saveCafe(input: CafeInput): Promise<{ id: string; slug: st
   const v = checked.value;
   const supabase = await createServerClient();
 
-  const { data: all } = await supabase.from("cafes").select("id, slug");
-  const rows = (all ?? []) as { id: string; slug: string }[];
+  const { data: all } = await supabase.from("cafes").select("id, slug, status");
+  const rows = (all ?? []) as { id: string; slug: string; status?: string }[];
   const existing = v.id ? rows.find((r) => r.id === v.id) : undefined;
   if (v.id && !existing) throw new Error("That cafe no longer exists.");
+  if (existing?.status === "published" && v.images.length < MIN_PHOTOS_TO_PUBLISH) {
+    throw new Error("A published cafe needs at least one photo. Unpublish it first to remove them all.");
+  }
   const others = rows.filter((r) => r.id !== v.id).map((r) => r.slug);
   const wanted = v.slug?.trim() ? slugify(v.slug) : existing ? existing.slug : slugify(v.name);
   const slug = existing && wanted === existing.slug ? wanted : uniqueSlug(wanted || "cafe", others);
@@ -50,9 +53,11 @@ export async function saveCafe(input: CafeInput): Promise<{ id: string; slug: st
   // Replace the photo rows (cover is unique per cafe, so clear first).
   const { data: old } = await supabase.from("cafe_images").select("path").eq("cafe_id", id);
   await supabase.from("cafe_images").delete().eq("cafe_id", id);
-  const { error: imgError } = await supabase.from("cafe_images").insert(
-    v.images.map((img, i) => ({ cafe_id: id, path: img.path, width: img.width, height: img.height, position: i, is_cover: i === v.coverIndex })),
-  );
+  const { error: imgError } = v.images.length
+    ? await supabase.from("cafe_images").insert(
+        v.images.map((img, i) => ({ cafe_id: id, path: img.path, width: img.width, height: img.height, position: i, is_cover: i === v.coverIndex })),
+      )
+    : { error: null };
   if (imgError) throw new Error("The cafe was saved but its photos could not be. Please save again.");
 
   // Tidy storage: drop files that are no longer used (best effort).
@@ -67,6 +72,10 @@ export async function saveCafe(input: CafeInput): Promise<{ id: string; slug: st
 export async function setPublished(id: string, published: boolean): Promise<void> {
   await requireAdmin();
   const supabase = await createServerClient();
+  if (published) {
+    const { data: photos } = await supabase.from("cafe_images").select("path").eq("cafe_id", id);
+    if (!photos || photos.length < MIN_PHOTOS_TO_PUBLISH) throw new Error("Add at least one photo before publishing.");
+  }
   // published_at is stamped by the database the first time a cafe goes live and is never touched here.
   const { error } = await supabase.from("cafes").update({ status: published ? "published" : "draft" }).eq("id", id);
   if (error) throw new Error("Could not change the status. Please try again.");

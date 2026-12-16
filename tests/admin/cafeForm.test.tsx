@@ -33,4 +33,15 @@ describe("CafeForm reel links", () => {
     expect(screen.getByLabelText(/TikTok reel link/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Instagram reel link/)).toBeInTheDocument();
   });
+  it("saves a draft with no photos", async () => {
+    render(<CafeForm initial={{ ...filled, photos: [] }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ images: [] }));
+  });
+  it("asks for a photo before publishing", async () => {
+    render(<CafeForm initial={{ ...filled, photos: [], published: true }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(await screen.findByText(/Add at least one photo before publishing/)).toBeInTheDocument();
+    expect(saveCafe).not.toHaveBeenCalled();
+  });
 });

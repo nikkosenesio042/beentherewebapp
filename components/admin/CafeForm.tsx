@@ -52,7 +52,7 @@ export function CafeForm({ initial }: { initial: CafeFormInitial }) {
       openingHours: f.openingHours, instagramHandle: f.instagramHandle, tiktokReelUrl: f.tiktokReelUrl, instagramReelUrl: f.instagramReelUrl,
       descriptionHtml: f.descriptionHtml, images: f.photos, coverIndex: f.coverIndex,
     };
-    const checked = validateCafeInput(data);
+    const checked = validateCafeInput(data, { publish: f.published });
     if (!checked.ok) {
       setErrors(checked.errors);
       setMessage("Please fix the highlighted fields.");
@@ -130,7 +130,7 @@ export function CafeForm({ initial }: { initial: CafeFormInitial }) {
         </Field>
         <label className="flex items-center gap-3 text-body text-neutral-800 md:self-end md:pb-3">
           <input type="checkbox" checked={f.published} onChange={(e) => set("published", e.target.checked)} className="size-5" />
-          Published (visible on the site). Untick to keep it as a draft.
+          Published (visible on the site; needs at least one photo). Untick to keep it as a draft.
         </label>
       </section>
 

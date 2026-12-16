@@ -4,7 +4,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
-import { MAX_PHOTOS, MIN_PHOTOS } from "@/lib/cafeInput";
+import { MAX_PHOTOS } from "@/lib/cafeInput";
 import { reorder } from "@/lib/images";
 import { resizeToWebp } from "@/lib/images-browser";
 import { publicImageUrl } from "@/lib/mappers";
@@ -83,7 +83,7 @@ export function PhotoManager({ photos, coverIndex, onChange }: Props) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-body-small text-neutral-600">
-        {photos.length} of {MIN_PHOTOS}–{MAX_PHOTOS} photos. Portrait (9:16) photos look best. They are resized and converted automatically.
+        {photos.length} of up to {MAX_PHOTOS} photos. Photos are optional for a draft; add at least one to publish. Portrait (9:16) photos look best. They are resized and converted automatically.
       </p>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={photos.map((p) => p.path)} strategy={rectSortingStrategy}>

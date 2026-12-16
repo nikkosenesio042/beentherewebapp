@@ -77,7 +77,7 @@ describe("admin cafe actions", () => {
     expect(again.slug).toBe("foam-coffee");
   });
   it("rejects invalid input without writing", async () => {
-    await expect(saveCafe(input({ images: imgs.slice(0, 4) }))).rejects.toThrow();
+    await expect(saveCafe(input({ images: Array.from({ length: 11 }, (_, i) => ({ path: `x/${i}.webp`, width: 9, height: 16 })) }))).rejects.toThrow();
     await expect(saveCafe(input({ name: " " }))).rejects.toThrow();
     await expect(saveCafe(input({ lat: 200 }))).rejects.toThrow();
     expect(db.writes).toBe(0);
@@ -97,5 +97,32 @@ describe("admin cafe actions", () => {
     expect(db.cafes[0]).not.toHaveProperty("published_at");
     await setPublished(String(db.cafes[0].id), false);
     expect(db.cafes[0]).toMatchObject({ status: "draft" });
+  });
+  it("saves a draft with no photos (and adds no photo rows)", async () => {
+    const r = await saveCafe(input({ images: [], coverIndex: 0 }));
+    expect(r.slug).toBe("foam-coffee");
+    expect(db.cafes).toHaveLength(1);
+    expect(db.cafe_images).toHaveLength(0);
+  });
+  it("saves a draft with fewer than five photos", async () => {
+    await saveCafe(input({ images: imgs.slice(0, 2), coverIndex: 1 }));
+    expect(db.cafe_images).toHaveLength(2);
+    expect(db.cafe_images.filter((i) => i.is_cover).map((i) => i.path)).toEqual(["c/2.webp"]);
+  });
+  it("will not publish a cafe that has no photos, and leaves it a draft", async () => {
+    const { id } = await saveCafe(input({ images: [], coverIndex: 0 }));
+    await expect(setPublished(id, true)).rejects.toThrow(/photo/i);
+    expect(db.cafes[0].status).not.toBe("published");
+  });
+  it("publishes once it has at least one photo", async () => {
+    const { id } = await saveCafe(input({ images: imgs.slice(0, 1), coverIndex: 0 }));
+    await setPublished(id, true);
+    expect(db.cafes[0].status).toBe("published");
+  });
+  it("will not strip every photo from a cafe that is already published", async () => {
+    const { id } = await saveCafe(input({ images: imgs.slice(0, 1), coverIndex: 0 }));
+    await setPublished(id, true);
+    await expect(saveCafe(input({ id, images: [], coverIndex: 0 }))).rejects.toThrow();
+    expect(db.cafe_images).toHaveLength(1);
   });
 });

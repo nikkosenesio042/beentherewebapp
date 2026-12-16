@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { citiesOf, filterCafes, pinBorders, slugify, sortNewestFirst, uniqueSlug } from "@/lib/cafes";
+import { citiesOf, filterCafes, pinBorders, slugify, sortForDisplay, sortNewestFirst, uniqueSlug } from "@/lib/cafes";
 import { makeCafe } from "../helpers";
 
 describe("slugify", () => {
@@ -85,5 +85,26 @@ describe("pinBorders", () => {
     expect(borders[a.id]).toBe("orange");
     expect(borders[b.id]).toBe("green");
     expect(borders[c.id]).toBe("orange");
+  });
+});
+
+describe("sortForDisplay", () => {
+  const at = (day: string, sortOrder: number | null, id: string) => makeCafe({ id, publishedAt: `2026-01-${day}T00:00:00Z`, sortOrder });
+  it("is newest first when nobody has arranged the order", () => {
+    const out = sortForDisplay([at("01", null, "a"), at("09", null, "b"), at("05", null, "c")]);
+    expect(out.map((c) => c.id)).toEqual(["b", "c", "a"]);
+  });
+  it("follows the arranged order, whatever the dates", () => {
+    const out = sortForDisplay([at("09", 2, "a"), at("01", 0, "b"), at("05", 1, "c")]);
+    expect(out.map((c) => c.id)).toEqual(["b", "c", "a"]);
+  });
+  it("puts a brand-new cafe (not arranged yet) at the top, above the arranged ones", () => {
+    const out = sortForDisplay([at("09", 1, "a"), at("01", 0, "b"), at("12", null, "new")]);
+    expect(out.map((c) => c.id)).toEqual(["new", "b", "a"]);
+  });
+  it("does not change the input", () => {
+    const input = [at("01", 1, "a"), at("02", 0, "b")];
+    sortForDisplay(input);
+    expect(input.map((c) => c.id)).toEqual(["a", "b"]);
   });
 });

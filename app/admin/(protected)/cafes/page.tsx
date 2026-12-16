@@ -15,7 +15,10 @@ export default async function AdminCafes() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-h1 text-green-500">Cafes</h1>
-        <Link href="/admin/cafes/new" className="inline-flex h-12 items-center rounded-full bg-orange-500 px-6 text-button text-white">Add a cafe</Link>
+        <div className="flex gap-2">
+          <Link href="/admin/cafes/order" className="inline-flex h-12 items-center rounded-full border border-neutral-500 bg-white px-6 text-button text-neutral-800">Arrange order</Link>
+          <Link href="/admin/cafes/new" className="inline-flex h-12 items-center rounded-full bg-orange-500 px-6 text-button text-white">Add a cafe</Link>
+        </div>
       </div>
       {cafes.length === 0 ? (
         <p className="text-body text-neutral-800">No cafes yet. Add your first one.</p>

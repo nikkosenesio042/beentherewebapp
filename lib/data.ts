@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { sortNewestFirst } from "./cafes";
+import { sortForDisplay } from "./cafes";
 import { fixtureCafes, fixtureComments } from "./fixtures";
 import { rowToCafe, rowToComment, type CafeRow, type CommentRow } from "./mappers";
 import { isSupabaseConfigured } from "./supabase/config";
@@ -13,7 +13,7 @@ export async function getPublishedCafes(): Promise<Cafe[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("cafes");
-  if (!isSupabaseConfigured()) return sortNewestFirst(fixtureCafes.filter((c) => c.status === "published"));
+  if (!isSupabaseConfigured()) return sortForDisplay(fixtureCafes.filter((c) => c.status === "published"));
   const { data, error } = await createPublicClient()
     .from("cafes")
     .select("*, cafe_images(*)")
@@ -21,7 +21,7 @@ export async function getPublishedCafes(): Promise<Cafe[]> {
     .order("published_at", { ascending: false });
   if (error) throw new Error(`Could not load cafes: ${error.message}`);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  return sortNewestFirst(((data ?? []) as CafeRow[]).map((r) => rowToCafe(r, url)));
+  return sortForDisplay(((data ?? []) as CafeRow[]).map((r) => rowToCafe(r, url)));
 }
 
 export async function getCafeBySlug(slug: string): Promise<Cafe | null> {

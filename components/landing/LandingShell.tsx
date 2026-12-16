@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { TopNav } from "@/components/ui/TopNav";
-import { citiesOf, filterCafes, pinBorders, sortNewestFirst } from "@/lib/cafes";
+import { citiesOf, filterCafes, pinBorders, sortForDisplay } from "@/lib/cafes";
 import type { Cafe } from "@/lib/types";
 import { ContactModal } from "@/components/cafe/ContactModal";
 import { CafeDrawer } from "./CafeDrawer";
@@ -25,7 +25,7 @@ export function LandingShell({ cafes, mapsApiKey, children }: Props) {
   const [mapFailed, setMapFailed] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
 
-  const sorted = useMemo(() => sortNewestFirst(cafes), [cafes]);
+  const sorted = useMemo(() => sortForDisplay(cafes), [cafes]);
   const cities = useMemo(() => citiesOf(cafes), [cafes]);
   const borders = useMemo(() => pinBorders(cafes), [cafes]);
   const visible = useMemo(() => filterCafes(sorted, { query, city }), [sorted, query, city]);

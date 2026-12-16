@@ -94,6 +94,7 @@ export const fixtureCafes: Cafe[] = sampleSeeds.map((s) => {
     instagramHandle: s.instagramHandle,
     tiktokReelUrl: s.tiktokReelUrl ?? null,
     instagramReelUrl: s.instagramReelUrl ?? null,
+    sortOrder: null,
     descriptionHtml: s.description,
     images,
     coverImageUrl: images[0].url,

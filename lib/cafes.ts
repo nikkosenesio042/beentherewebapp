@@ -21,9 +21,19 @@ export function sortNewestFirst(cafes: Cafe[]): Cafe[] {
   return [...cafes].sort((a, b) => time(b) - time(a));
 }
 
+/**
+ * The order visitors see. Cafes the owners have not arranged yet (new ones) come first, newest first;
+ * arranged cafes follow in the order the owners set.
+ */
+export function sortForDisplay(cafes: Cafe[]): Cafe[] {
+  const fresh = cafes.filter((c) => c.sortOrder === null).sort((a, b) => time(b) - time(a));
+  const arranged = cafes.filter((c) => c.sortOrder !== null).sort((a, b) => a.sortOrder! - b.sortOrder! || time(b) - time(a));
+  return [...fresh, ...arranged];
+}
+
 export function citiesOf(cafes: Cafe[]): string[] {
   const seen = new Set<string>();
-  for (const c of sortNewestFirst(cafes)) seen.add(c.city);
+  for (const c of sortForDisplay(cafes)) seen.add(c.city);
   return [...seen];
 }
 

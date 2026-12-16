@@ -22,6 +22,8 @@ export interface Cafe {
   /** Optional links to the cafe's reel on each platform (shown as chips on the photos). */
   tiktokReelUrl: string | null;
   instagramReelUrl: string | null;
+  /** Position the owners gave this cafe in the list (0 = first). null = never arranged: shown first, newest first. */
+  sortOrder: number | null;
   descriptionHtml: string;
   images: CafeImage[];
   coverImageUrl: string;

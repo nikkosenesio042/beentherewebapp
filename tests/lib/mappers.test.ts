@@ -70,4 +70,8 @@ describe("rowToComment", () => {
     expect(c).toEqual({ id: "m1", cafeId: "c1", nickname: "Zoë", body: "Hi <b>there</b>", createdAt: "2026-01-01T00:00:00Z" });
     expect(Object.keys(c)).not.toContain("ipHash");
   });
+  it("maps sort_order, and null when the order was never arranged", () => {
+    expect(rowToCafe(row({ sort_order: 3 }), BASE).sortOrder).toBe(3);
+    expect(rowToCafe(row({}), BASE).sortOrder).toBeNull();
+  });
 });

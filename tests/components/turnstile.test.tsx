@@ -1,82 +1,107 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeCafe } from "../helpers";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
+
+import { CafeDetails } from "@/components/cafe/CafeDetails";
 import { NicknameModal } from "@/components/cafe/NicknameModal";
 
-type Opts = { sitekey: string; callback: (t: string) => void; "expired-callback": () => void };
-let opts: Opts | null;
-const render_ = vi.fn((_el: HTMLElement, o: Opts) => ((opts = o), "w1"));
+type Opts = { sitekey: string; appearance?: string; callback: (t: string) => void; "expired-callback": () => void };
+const widgets: Opts[] = [];
+const render_ = vi.fn((_el: HTMLElement, o: Opts) => (widgets.push(o), `w${widgets.length}`));
 const remove = vi.fn();
-const reset = vi.fn();
-
-const setup = (onSubmit = vi.fn()) => {
-  render(<NicknameModal open error={null} submitting={false} onCancel={() => {}} onSubmit={onSubmit} />);
-  return onSubmit;
-};
+const fetchMock = vi.fn();
+const cafe = makeCafe({ id: "cafe-1", name: "Sanfo Coffee", slug: "sanfo-coffee" });
 
 beforeEach(() => {
-  opts = null;
+  widgets.length = 0;
   vi.clearAllMocks();
-  (window as unknown as { turnstile: unknown }).turnstile = { render: render_, remove, reset };
+  fetchMock.mockResolvedValue(new Response(JSON.stringify({ status: "pending" }), { status: 201 }));
+  vi.stubGlobal("fetch", fetchMock);
+  (window as unknown as { turnstile: unknown }).turnstile = { render: render_, remove };
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   delete (window as unknown as { turnstile?: unknown }).turnstile;
 });
 
-describe("Turnstile in the nickname pop-up", () => {
-  it("shows no widget and submits freely when no site key is configured", async () => {
+const last = () => widgets[widgets.length - 1];
+async function typeAndSend() {
+  await userEvent.type(screen.getByRole("textbox", { name: "Add a comment" }), "nice ambiance");
+  await userEvent.click(screen.getByRole("button", { name: "Send comment" }));
+}
+
+describe("bot check runs before the nickname pop-up", () => {
+  it("does nothing special when no site key is configured: the pop-up opens straight away", async () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "");
-    const onSubmit = setup();
-    await userEvent.type(screen.getByLabelText("Nickname"), "Zoë");
-    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="g" />);
+    await typeAndSend();
     expect(render_).not.toHaveBeenCalled();
-    expect(onSubmit).toHaveBeenCalledWith("Zoë", "");
+    expect(screen.getByRole("dialog", { name: "Before you post!" })).toBeInTheDocument();
   });
-  it("renders the widget with the site key and keeps Submit disabled until it passes", async () => {
+
+  it("starts the check quietly as soon as the cafe opens (shown only if the visitor must interact)", async () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
-    const onSubmit = setup();
-    await waitFor(() => expect(render_).toHaveBeenCalled());
-    expect(opts?.sitekey).toBe("site-key");
-    await userEvent.type(screen.getByLabelText("Nickname"), "Zoë");
-    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
-    opts!.callback("tok-123");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled());
-    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
-    expect(onSubmit).toHaveBeenCalledWith("Zoë", "tok-123");
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="g" />);
+    await waitFor(() => expect(render_).toHaveBeenCalledTimes(1));
+    expect(last().sitekey).toBe("site-key");
+    expect(last().appearance).toBe("interaction-only");
   });
-  it("Skip also waits for the check, then posts with a blank nickname", async () => {
+
+  it("opens the pop-up only after the check passes, with no widget inside it", async () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
-    const onSubmit = setup();
-    await waitFor(() => expect(opts).not.toBeNull());
-    expect(screen.getByRole("button", { name: "Skip" })).toBeDisabled();
-    opts!.callback("tok-9");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Skip" })).toBeEnabled());
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="g" />);
+    await waitFor(() => expect(widgets).toHaveLength(1));
+    await typeAndSend();
+    expect(screen.queryByRole("dialog", { name: "Before you post!" })).not.toBeInTheDocument();
+    expect(screen.getByText(/checking/i)).toBeInTheDocument();
+    act(() => last().callback("tok-1"));
+    const dialog = await screen.findByRole("dialog", { name: "Before you post!" });
+    expect(dialog.querySelector("[data-turnstile]")).toBeNull();
+    expect(render_).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the pop-up at once when the check has already passed, and posts with that token", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="g" />);
+    await waitFor(() => expect(widgets).toHaveLength(1));
+    act(() => last().callback("tok-7"));
+    await typeAndSend();
+    expect(screen.getByRole("dialog", { name: "Before you post!" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Skip" }));
-    expect(onSubmit).toHaveBeenCalledWith("", "tok-9");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ turnstileToken: "tok-7" });
   });
-  it("disables Submit again when the token expires", async () => {
+
+  it("asks for a fresh check after a post (tokens work once)", async () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
-    setup();
-    await waitFor(() => expect(opts).not.toBeNull());
-    opts!.callback("tok");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled());
-    opts!["expired-callback"]();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled());
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="g" />);
+    await waitFor(() => expect(widgets).toHaveLength(1));
+    act(() => last().callback("tok-1"));
+    await typeAndSend();
+    await userEvent.click(screen.getByRole("button", { name: "Skip" }));
+    await waitFor(() => expect(widgets).toHaveLength(2));
+  });
+
+  it("waits for a fresh check again when the token expires", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="g" />);
+    await waitFor(() => expect(widgets).toHaveLength(1));
+    act(() => last().callback("tok-1"));
+    act(() => last()["expired-callback"]());
+    await typeAndSend();
+    expect(screen.queryByRole("dialog", { name: "Before you post!" })).not.toBeInTheDocument();
   });
 });
 
-describe("single-use tokens", () => {
-  it("asks for a fresh check after an attempt finishes", async () => {
+describe("NicknameModal", () => {
+  it("never renders a Turnstile widget itself", () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "site-key");
-    const props = { open: true, error: null, onCancel: () => {}, onSubmit: () => {} };
-    const { rerender } = render(<NicknameModal {...props} submitting={false} />);
-    await waitFor(() => expect(opts).not.toBeNull());
-    opts!.callback("tok");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled());
-    rerender(<NicknameModal {...props} submitting />);
-    rerender(<NicknameModal {...props} submitting={false} />);
-    await waitFor(() => expect(render_).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
+    render(<NicknameModal open error={null} submitting={false} onCancel={() => {}} onSubmit={() => {}} />);
+    expect(render_).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
   });
 });

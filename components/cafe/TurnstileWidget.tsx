@@ -27,7 +27,7 @@ function loadScript(): Promise<void> {
 
 type Props = { siteKey: string; onToken: (token: string) => void };
 
-/** Cloudflare Turnstile bot check (invisible for most visitors). Reports "" when the token expires. */
+/** Cloudflare Turnstile bot check (invisible for nearly all visitors). Reports "" when the token expires. */
 export function TurnstileWidget({ siteKey, onToken }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const cb = useRef(onToken);
@@ -43,6 +43,8 @@ export function TurnstileWidget({ siteKey, onToken }: Props) {
         if (cancelled || !box.current || !window.turnstile) return;
         id = window.turnstile.render(box.current, {
           sitekey: siteKey,
+          // Runs quietly in the background; only becomes visible if Cloudflare needs the visitor to interact.
+          appearance: "interaction-only",
           callback: (t: string) => cb.current(t),
           "expired-callback": () => cb.current(""),
           "error-callback": () => cb.current(""),
@@ -55,5 +57,5 @@ export function TurnstileWidget({ siteKey, onToken }: Props) {
     };
   }, [siteKey]);
 
-  return <div ref={box} className="mb-2 flex justify-center" />;
+  return <div ref={box} data-turnstile className="flex justify-center empty:hidden" />;
 }

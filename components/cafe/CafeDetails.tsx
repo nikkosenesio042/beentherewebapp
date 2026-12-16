@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ReelChips } from "./ReelChips";
@@ -16,6 +16,7 @@ import { CommentList } from "./CommentList";
 import { ConfirmModal } from "./ConfirmModal";
 import { NicknameModal } from "./NicknameModal";
 import { PhotoCarousel } from "./PhotoCarousel";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 type Props = {
   /** `descriptionHtml` must already be sanitized on the server (sanitizeDescription). */
@@ -48,13 +49,37 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // The bot check runs quietly from the moment the cafe opens, so the nickname pop-up only appears once it has passed.
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const [token, setToken] = useState("");
+  const [widgetKey, setWidgetKey] = useState(0);
+  const [waitingForCheck, setWaitingForCheck] = useState(false);
+  const checkPassed = !siteKey || Boolean(token);
+  const waitingRef = useRef(false);
+  function onCheckToken(t: string) {
+    setToken(t);
+    if (t && waitingRef.current) {
+      waitingRef.current = false;
+      setWaitingForCheck(false);
+      setNicknameOpen(true);
+    }
+  }
+
+  function startPosting() {
+    setError(null);
+    if (checkPassed) setNicknameOpen(true);
+    else {
+      waitingRef.current = true;
+      setWaitingForCheck(true);
+    }
+  }
 
   function goBack() {
     if (window.history.length > 1) router.back();
     else router.push("/");
   }
 
-  async function submit(nickname: string, turnstileToken: string) {
+  async function submit(nickname: string) {
     const v = validateComment({ nickname, body: draft });
     if (!v.ok) {
       setError(v.errors.nickname ?? v.errors.body ?? GENERIC_ERROR);
@@ -66,7 +91,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
       const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cafeId: cafe.id, nickname: v.value.nickname, body: v.value.body, turnstileToken }),
+        body: JSON.stringify({ cafeId: cafe.id, nickname: v.value.nickname, body: v.value.body, turnstileToken: token }),
       });
       if (res.status === 201) {
         setNicknameOpen(false);
@@ -86,6 +111,11 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
       setError(GENERIC_ERROR);
     } finally {
       setSubmitting(false);
+      // A check works once: ask Cloudflare for a fresh one in the background.
+      if (siteKey) {
+        setToken("");
+        setWidgetKey((k) => k + 1);
+      }
     }
   }
 
@@ -140,7 +170,9 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
               </div>
             </div>
             <div data-comment-bar className={`shrink-0 border-t border-neutral-100 px-4 pt-3 max-md:pb-[max(8px,env(safe-area-inset-bottom))] md:pb-2 ${expanded ? "" : "max-md:invisible"}`}>
-              <CommentField value={draft} onChange={setDraft} onSend={() => { setError(null); setNicknameOpen(true); }} />
+              {siteKey && <TurnstileWidget key={widgetKey} siteKey={siteKey} onToken={onCheckToken} />}
+              <CommentField value={draft} onChange={setDraft} onSend={startPosting} />
+              {waitingForCheck && <p role="status" className="pt-2 text-center text-body-small text-neutral-800">Checking you&apos;re human…</p>}
               <p className="py-2 text-center text-body-small text-neutral-800">
                 By commenting, I agree to been there&apos;s{" "}
                 <Link href="/privacy" className="font-semibold text-orange-700 underline">Privacy Policy</Link>.
@@ -155,6 +187,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
         open={nicknameOpen}
         error={error}
         submitting={submitting}
+        waitingForCheck={!checkPassed}
         onCancel={() => { setNicknameOpen(false); setError(null); }}
         onSubmit={submit}
       />

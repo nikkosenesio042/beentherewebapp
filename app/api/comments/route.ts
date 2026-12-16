@@ -54,7 +54,9 @@ export async function POST(req: Request) {
     const { error } = await db.from("comments").insert({ cafe_id: cafe.id, nickname: result.value.nickname, body: result.value.body, status: "pending", ip_hash: ipHash });
     if (error) throw new Error(error.message);
     return Response.json({ status: "pending" }, { status: 201 });
-  } catch {
+  } catch (e) {
+    // Shown in Vercel's runtime logs so the owners can see why (never includes keys or visitor text).
+    console.error("comments: could not save a comment:", e instanceof Error ? e.message : "unknown error");
     return Response.json({ errors: { body: "Something went wrong. Please try again." } }, { status: 500 });
   }
 }

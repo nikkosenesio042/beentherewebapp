@@ -12,8 +12,8 @@ function clientIp(req: Request): string {
 }
 
 /** Turns a Supabase error into a log-safe Error: code, message, details and hint only (no keys, no visitor text). */
-function describe(err: { message?: string; code?: string; details?: string; hint?: string }): Error {
-  const parts = [`code=${err.code ?? "none"}`, `message=${err.message || "(empty)"}`];
+function describe(err: { message?: string; code?: string; details?: string; hint?: string }, step = "query"): Error {
+  const parts = [`step=${step}`, `code=${err.code ?? "none"}`, `message=${err.message || "(empty)"}`];
   if (err.details) parts.push(`details=${err.details}`);
   if (err.hint) parts.push(`hint=${err.hint}`);
   return new Error(parts.join(" | "));
@@ -51,16 +51,16 @@ export async function POST(req: Request) {
     const db = createAdminClient();
     const ipHash = hashIp(ip);
     const since = new Date(Date.now() - WINDOW_MS).toISOString();
-    const { count, error: countError } = await db.from("comments").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", since);
-    if (countError) throw describe(countError);
+    const { count, error: countError } = await db.from("comments").select("id", { count: "exact" }).eq("ip_hash", ipHash).gte("created_at", since).limit(3);
+    if (countError) throw describe(countError, "count recent comments");
     if (isRateLimited(count ?? 0)) {
       return Response.json({ errors: { body: "You're commenting too fast. Please try again in a few minutes." } }, { status: 429 });
     }
     const { data: cafe, error: cafeError } = await db.from("cafes").select("id").eq("id", data.cafeId).eq("status", "published").maybeSingle();
-    if (cafeError) throw describe(cafeError);
+    if (cafeError) throw describe(cafeError, "find cafe");
     if (!cafe) return Response.json({ errors: { body: "Cafe not found." } }, { status: 404 });
     const { error } = await db.from("comments").insert({ cafe_id: cafe.id, nickname: result.value.nickname, body: result.value.body, status: "pending", ip_hash: ipHash });
-    if (error) throw describe(error);
+    if (error) throw describe(error, "insert comment");
     return Response.json({ status: "pending" }, { status: 201 });
   } catch (e) {
     // Shown in Vercel's runtime logs so the owners can see why (never includes keys or visitor text).

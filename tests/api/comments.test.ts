@@ -17,7 +17,7 @@ vi.mock("@/lib/supabase/admin", () => ({
         return { select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: state.cafeExists ? { id: CAFE } : null, error: null }) }) }) }) };
       }
       return {
-        select: () => ({ eq: () => ({ gte: async () => ({ count: state.recentCount, error: null }) }) }),
+        select: () => ({ eq: () => ({ gte: () => ({ limit: async () => ({ count: state.recentCount, error: null }) }) }) }),
         insert: async (row: Record<string, unknown>) => {
           if (!state.insertError) state.inserted.push(row);
           return { error: state.insertError };

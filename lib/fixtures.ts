@@ -13,6 +13,9 @@ export interface SampleSeed {
   openingHours: string;
   instagramHandle: string;
   description: string;
+  /** Sample reel links; a cafe without them shows no chips. */
+  tiktokReelUrl?: string;
+  instagramReelUrl?: string;
   publishedAt: string | null;
   status: "draft" | "published";
 }
@@ -22,12 +25,14 @@ export const sampleSeeds: SampleSeed[] = [
     slug: "sanfo-coffee", name: "Sanfo Coffee", address: "32 Mayon St, Mandaluyong", city: "Mandaluyong",
     lat: 14.5836, lng: 121.0409, openingHours: "Mon-Thurs: 1PM-10PM | Fri-Sun: 1PM-11:30PM", instagramHandle: "@sanfokafe",
     description: "<p>A new hangout spot to check out in Mandaluyong! A chill spot to enjoy coffee and hang out.</p><p>Still in their soft opening, definitely worth checking out.</p>",
+    tiktokReelUrl: "https://www.tiktok.com/@been.there.nz", instagramReelUrl: "https://www.instagram.com/been.there.nz/",
     publishedAt: "2026-12-10T10:00:00Z", status: "published",
   },
   {
     slug: "coze-coffee", name: "Coze Coffee", address: "4266 Emilio St, Poblacion, Makati City", city: "Makati",
     lat: 14.5654, lng: 121.0314, openingHours: "Mon-Sun: 10AM-10PM", instagramHandle: "@cozecoffee_",
     description: "<p>A cozy corner in Poblacion with a small but well-loved menu.</p><p>Go for the signature latte, stay for the playlist.</p>",
+    tiktokReelUrl: "https://www.tiktok.com/@been.there.nz",
     publishedAt: "2026-12-03T10:00:00Z", status: "published",
   },
   {
@@ -87,6 +92,8 @@ export const fixtureCafes: Cafe[] = sampleSeeds.map((s) => {
     lng: s.lng,
     openingHours: s.openingHours,
     instagramHandle: s.instagramHandle,
+    tiktokReelUrl: s.tiktokReelUrl ?? null,
+    instagramReelUrl: s.instagramReelUrl ?? null,
     descriptionHtml: s.description,
     images,
     coverImageUrl: images[0].url,

@@ -50,6 +50,15 @@ describe("rowToCafe", () => {
     const unsized = rowToCafe(row({ cafe_images: [{ id: "i", path: "a.webp", position: 0, width: null, height: null, is_cover: true }] }), BASE);
     expect(unsized.images[0]).toMatchObject({ width: 900, height: 1600 });
   });
+  it("carries the reel links, and null when a cafe has none", () => {
+    const withLinks = rowToCafe(row({ tiktok_reel_url: "https://www.tiktok.com/@x/video/1", instagram_reel_url: "https://www.instagram.com/reel/abc/" }), BASE);
+    expect(withLinks.tiktokReelUrl).toBe("https://www.tiktok.com/@x/video/1");
+    expect(withLinks.instagramReelUrl).toBe("https://www.instagram.com/reel/abc/");
+    const none = rowToCafe(row(), BASE);
+    expect(none.tiktokReelUrl).toBeNull();
+    expect(none.instagramReelUrl).toBeNull();
+    expect(rowToCafe(row({ tiktok_reel_url: "", instagram_reel_url: "" }), BASE).tiktokReelUrl).toBeNull();
+  });
   it("tolerates a missing photo list", () => {
     expect(rowToCafe(row({ cafe_images: null }), BASE).images).toEqual([]);
   });

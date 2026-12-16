@@ -52,6 +52,31 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("dialog", { name: "Comment Received!" })).toBeVisible();
     expect(posted.nickname).toBe("Anonymous");
   });
+
+  test("two reel chips sit just above the sheet, share the width, and open the reels in new tabs", async ({ page }) => {
+    await page.goto("/cafe/sanfo-coffee");
+    const tt = page.getByRole("link", { name: "Watch it on Tiktok" }).filter({ visible: true });
+    const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
+    await expect(tt).toHaveCount(1);
+    const [a, b, sheet] = await Promise.all([tt.boundingBox(), ig.boundingBox(), page.getByRole("region", { name: "Cafe details" }).boundingBox()]);
+    expect(Math.abs(a!.width - b!.width)).toBeLessThan(2); // equal halves
+    expect(a!.x).toBeCloseTo(16, 0);
+    expect(b!.x + b!.width).toBeCloseTo(390 - 16, 0);
+    expect(sheet!.y - (a!.y + a!.height)).toBeCloseTo(16, 0); // 16px above the sheet
+    expect(a!.height).toBeCloseTo(26, 0);
+    // Nothing is cut off at phone width.
+    for (const chip of [tt, ig]) expect(await chip.locator("span").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(tt).toHaveAttribute("target", "_blank");
+    // They fade away when the sheet opens, so they never crowd the top buttons.
+    await page.getByRole("button", { name: "Expand details" }).click();
+    await expect(tt.locator("xpath=..")).toHaveCSS("opacity", "0");
+    await expect(tt.locator("xpath=..")).toHaveCSS("pointer-events", "none");
+  });
+
+  test("a cafe without reel links shows no chips", async ({ page }) => {
+    await page.goto("/cafe/foam-coffee");
+    await expect(page.getByRole("link", { name: /Watch it on/ })).toHaveCount(0);
+  });
 });
 
 test.describe("on a desktop", () => {
@@ -70,5 +95,17 @@ test.describe("on a desktop", () => {
     const photoBox = await photo.boundingBox();
     const textBox = await page.locator("[data-expandable]").getByText("Still in their soft opening").boundingBox();
     expect(photoBox!.x + photoBox!.width).toBeLessThanOrEqual(textBox!.x + 1);
+  });
+
+  test("the reel chips hug the photo's bottom-left corner", async ({ page }) => {
+    await page.goto("/cafe/sanfo-coffee");
+    const tt = page.getByRole("link", { name: "Watch it on Tiktok" }).filter({ visible: true });
+    const ig = page.getByRole("link", { name: "Watch it on Instagram" }).filter({ visible: true });
+    await expect(tt).toHaveCount(1);
+    const [a, b, photo] = await Promise.all([tt.boundingBox(), ig.boundingBox(), page.getByAltText("Sanfo Coffee photo 1 of 5").boundingBox()]);
+    expect(a!.x - photo!.x).toBeCloseTo(16, 0);
+    expect(photo!.y + photo!.height - (a!.y + a!.height)).toBeCloseTo(16, 0);
+    expect(b!.x - (a!.x + a!.width)).toBeCloseTo(8, 0);
+    expect(b!.x + b!.width).toBeLessThan(photo!.x + photo!.width); // fits inside the photo
   });
 });

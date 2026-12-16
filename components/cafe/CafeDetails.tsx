@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ReelChips } from "./ReelChips";
 import { CommentField } from "@/components/ui/CommentField";
 import { PageIndicator } from "@/components/ui/PageIndicator";
 import { RoundFrame } from "@/components/ui/RoundFrame";
@@ -103,6 +104,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
         >
           <div className="relative max-md:absolute max-md:inset-0 md:h-full">
             <PhotoCarousel images={cafe.images} cafeName={cafe.name} />
+            <ReelChips placement="desktop" tiktokUrl={cafe.tiktokReelUrl} instagramUrl={cafe.instagramReelUrl} />
           </div>
 
           <section
@@ -112,6 +114,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
             aria-label="Cafe details"
             className={`flex flex-col bg-white max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[72px] max-md:z-30 max-md:translate-y-[var(--sheet-y,calc(100%-120px))] max-md:rounded-t-3xl max-md:will-change-transform md:min-h-0 ${motion}`}
           >
+            <ReelChips placement="phone" faded={reveal} tiktokUrl={cafe.tiktokReelUrl} instagramUrl={cafe.instagramReelUrl} />
             <SheetHandle expanded={expanded} onToggle={toggleSheet} expandLabel="Expand details" collapseLabel="Collapse details" />
             <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto px-4 max-md:pt-1 md:pt-4">
               <div className="mb-2 flex items-center gap-2">

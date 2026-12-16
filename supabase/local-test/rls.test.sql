@@ -109,5 +109,24 @@ do $$ declare p timestamptz; begin
   assert (select public from storage.buckets where id = 'cafe-images'), 'photo bucket is public';
 end $$;
 
+-- ===== reel links (migration 0002) =====
+do $$ begin
+  update cafes set tiktok_reel_url = 'https://www.tiktok.com/@been.there.nz/video/1', instagram_reel_url = 'https://www.instagram.com/reel/abc/' where slug = 'live-cafe';
+  perform pg_temp.expect_error($q$update cafes set tiktok_reel_url = 'javascript:alert(1)' where slug = 'live-cafe'$q$, '23514', 'script link in the TikTok field');
+  perform pg_temp.expect_error($q$update cafes set tiktok_reel_url = 'https://tiktok.com.evil.com/x' where slug = 'live-cafe'$q$, '23514', 'look-alike TikTok address');
+  perform pg_temp.expect_error($q$update cafes set instagram_reel_url = 'http://www.instagram.com/reel/abc/' where slug = 'live-cafe'$q$, '23514', 'plain-http Instagram link');
+  perform pg_temp.expect_error($q$update cafes set instagram_reel_url = 'https://www.tiktok.com/@x' where slug = 'live-cafe'$q$, '23514', 'TikTok link in the Instagram field');
+  update cafes set tiktok_reel_url = null, instagram_reel_url = null where slug = 'live-cafe';
+  update cafes set tiktok_reel_url = 'https://vm.tiktok.com/ZSabc123/', instagram_reel_url = 'https://instagr.am/reel/abc/' where slug = 'live-cafe';
+end $$;
+insert into cafes (slug, name, address, city, lat, lng, status, tiktok_reel_url) values ('reel-draft','Draft with link','a','b',1,1,'draft','https://www.tiktok.com/@x');
+select set_config('request.jwt.claims', '', true); -- a real visitor carries no sign-in claim
+set local role anon;
+do $$ begin
+  assert (select tiktok_reel_url from cafes where slug = 'live-cafe') = 'https://vm.tiktok.com/ZSabc123/', 'visitors can read a published cafe''s reel links';
+  assert (select count(*) from cafes where slug = 'reel-draft') = 0, 'a draft cafe and its reel links stay hidden from visitors';
+end $$;
+reset role;
+
 rollback;
 \echo 'ALL SECURITY TESTS PASSED'

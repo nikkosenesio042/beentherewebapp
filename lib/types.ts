@@ -19,6 +19,9 @@ export interface Cafe {
   lng: number;
   openingHours: string;
   instagramHandle: string;
+  /** Optional links to the cafe's reel on each platform (shown as chips on the photos). */
+  tiktokReelUrl: string | null;
+  instagramReelUrl: string | null;
   descriptionHtml: string;
   images: CafeImage[];
   coverImageUrl: string;

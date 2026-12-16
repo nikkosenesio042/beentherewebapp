@@ -55,3 +55,9 @@ After that: Task 9 (admin cafe management), Task 10 (comment approvals), Phase C
 - Collapsed description preview on phones now uses the same Body text (14/16) as the open description, so it no longer looks like it resizes when the sheet opens (measured in the browser: identical).
 - Nickname is optional. Pop-up buttons are **Skip** (posts as "Anonymous", ignoring anything typed) and **Submit** (blank nickname also becomes "Anonymous"; a typed nickname must still be 2–20 characters). A new **X** (top-right) closes the pop-up without posting and keeps the comment draft. New copy: "Want to add a nickname? You can skip and post as Anonymous." Placeholder: "Anonymous". The server applies the same rule, so skipped nicknames are stored as "Anonymous".
 - Checks: 218 unit tests, 9 browser tests, type-check, lint.
+
+## Update 2026-12-16 — "Watch it on Tiktok / Instagram" chips
+- Overlay chips on the cafe photos open the cafe's reel on TikTok / Instagram in a new tab. Mobile: two equal-width chips 16px above the bottom sheet, riding with it and fading out while it opens. Desktop: bottom-left of the photo. 12px text, 26px high, white outline, see-through dark fill. A cafe with no link shows no chip (each chip independent).
+- New optional database columns `tiktok_reel_url`, `instagram_reel_url` — **`supabase/migrations/0002_reel_links.sql` must be run once in Supabase (SQL Editor) before real cafe data can carry links.** Only real https TikTok/Instagram addresses pass (database check + `reelLink()` in the page).
+- Admin form (Task 9) must include both link fields.
+- Checks: 235 unit tests, 12 browser tests, database tests (incl. mutation checks), type-check, lint.

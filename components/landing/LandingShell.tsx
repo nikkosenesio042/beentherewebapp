@@ -13,11 +13,13 @@ type Props = {
   cafes: Cafe[];
   /** Overrides NEXT_PUBLIC_GOOGLE_MAPS_API_KEY (used by tests); empty string forces the placeholder map. */
   mapsApiKey?: string;
+  /** Slug of the cafe whose details are open, if any: the map glides to it. */
+  selectedSlug?: string | null;
   /** The cafe details panel, rendered over the map (Task 6). */
   children?: ReactNode;
 };
 
-export function LandingShell({ cafes, mapsApiKey, children }: Props) {
+export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export function LandingShell({ cafes, mapsApiKey, children }: Props) {
             apiKey={mapsApiKey}
             cafes={visible}
             borders={borders}
+            focusSlug={selectedSlug}
             onSelect={(slug) => router.push(`/cafe/${slug}`)}
             onError={() => setMapFailed(true)}
           />

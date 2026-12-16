@@ -34,3 +34,14 @@ export function reelLink(url: string | null | undefined, platform: keyof typeof 
   const host = u.hostname.toLowerCase();
   return REEL_HOSTS[platform].some((d) => host === d || host.endsWith(`.${d}`)) ? u.href : null;
 }
+
+/** The cafe slug when the visitor is on `/cafe/<slug>`, otherwise null (used to point the map at the open cafe). */
+export function selectedSlugFromPath(pathname: string | null | undefined): string | null {
+  const match = /^\/cafe\/([^/]+)\/?$/.exec(pathname ?? "");
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}

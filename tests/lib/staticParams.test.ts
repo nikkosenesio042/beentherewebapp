@@ -5,7 +5,7 @@ vi.mock("@/lib/data", () => ({ getPublishedCafes: async () => cafes, getCafeBySl
 vi.mock("@/components/cafe/CafeDetails", () => ({ CafeDetails: () => null }));
 vi.mock("@/components/landing/LandingShell", () => ({ LandingShell: () => null }));
 
-import { generateStaticParams } from "@/app/cafe/[slug]/page";
+import { generateStaticParams } from "@/app/(site)/cafe/[slug]/page";
 
 describe("cafe page generateStaticParams", () => {
   it("returns at least one entry even when no cafe is published yet (Cache Components requires it)", async () => {

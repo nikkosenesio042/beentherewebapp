@@ -12,6 +12,8 @@ export type MapProps = {
   borders: Record<string, PinBorder>;
   onSelect: (slug: string) => void;
   onError: () => void;
+  /** The cafe that is open (its details page is showing): the map glides to it, and back out when it closes. */
+  focusSlug?: string | null;
 };
 
 let configuredKey: string | null = null;
@@ -56,16 +58,16 @@ function flyTo(m: google.maps.Map, target: Camera, size: Size, frame: { current:
   frame.current = requestAnimationFrame(step);
 }
 
-export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProps & { apiKey: string }) {
+export function GoogleMap({ cafes, borders, onSelect, onError, focusSlug = null, apiKey }: MapProps & { apiKey: string }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
   const clusterer = useRef<MarkerClusterer | null>(null);
   const markers = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
   const viewSet = useRef(false);
   const frame = useRef<number | null>(null);
-  const latest = useRef({ cafes, borders, onSelect, onError });
+  const latest = useRef({ cafes, borders, onSelect, onError, focusSlug });
   useEffect(() => {
-    latest.current = { cafes, borders, onSelect, onError };
+    latest.current = { cafes, borders, onSelect, onError, focusSlug };
   });
 
   // Re-run only when the set of cafes (or the key) changes, not on every parent render.
@@ -119,7 +121,14 @@ export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProp
         });
         clusterer.current.addMarkers(markers.current);
 
-        if (list.length > 0 && viewSet.current) {
+        const open = latest.current.focusSlug ? list.find((c) => c.slug === latest.current.focusSlug) : undefined;
+        if (viewSet.current && latest.current.focusSlug) {
+          // A cafe is open: the map stays on it while pins refresh.
+        } else if (!viewSet.current && open) {
+          // Landed straight on a cafe page: start on it (no fly-in).
+          viewSet.current = true;
+          focusOn(m, open);
+        } else if (list.length > 0 && viewSet.current) {
           // Later changes (search / city chips): glide, never jump.
           const size = { width: el.current.clientWidth || window.innerWidth, height: el.current.clientHeight || window.innerHeight };
           flyTo(m, cameraForBounds(list.map((c) => ({ lat: c.lat, lng: c.lng })), size, fitPadding()), size, frame);
@@ -140,6 +149,21 @@ export function GoogleMap({ cafes, borders, onSelect, onError, apiKey }: MapProp
       cancelled = true;
     };
   }, [idsKey, apiKey]);
+
+  // Opening a cafe glides in to it; closing glides back out to the overview. Same map throughout: no new map load.
+  const shown = useRef(focusSlug);
+  useEffect(() => {
+    if (shown.current === focusSlug) return;
+    shown.current = focusSlug;
+    const m = map.current;
+    if (!m || !viewSet.current || !el.current) return; // first view is set when the map is created
+    const { cafes: list } = latest.current;
+    const size = { width: el.current.clientWidth || window.innerWidth, height: el.current.clientHeight || window.innerHeight };
+    const target = focusSlug ? list.find((c) => c.slug === focusSlug) : undefined;
+    const points = target ? [{ lat: target.lat, lng: target.lng }] : list.map((c) => ({ lat: c.lat, lng: c.lng }));
+    if (points.length === 0) return;
+    flyTo(m, cameraForBounds(points, size, fitPadding(), { singleZoom: FOCUS_ZOOM }), size, frame);
+  }, [focusSlug]);
 
   useEffect(() => () => { if (frame.current !== null) cancelAnimationFrame(frame.current); }, []);
 

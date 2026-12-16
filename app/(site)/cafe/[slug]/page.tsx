@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CafeDetails } from "@/components/cafe/CafeDetails";
-import { LandingShell } from "@/components/landing/LandingShell";
 import { getApprovedComments, getCafeBySlug, getPublishedCafes } from "@/lib/data";
 import { htmlToText, sanitizeDescription } from "@/lib/sanitize";
 
@@ -32,15 +31,14 @@ export default async function CafePage({ params }: PageProps<"/cafe/[slug]">) {
   const { slug } = await params;
   const cafe = await getCafeBySlug(slug);
   if (!cafe) notFound();
-  const [cafes, comments] = await Promise.all([getPublishedCafes(), getApprovedComments(cafe.id)]);
+  const comments = await getApprovedComments(cafe.id);
   const safeHtml = sanitizeDescription(cafe.descriptionHtml);
+  // The map and cafe list come from the shared layout, so they stay put while this opens.
   return (
-    <LandingShell cafes={cafes}>
-      <CafeDetails
-        cafe={{ ...cafe, descriptionHtml: safeHtml }}
-        comments={comments}
-        glimpse={htmlToText(safeHtml)}
-      />
-    </LandingShell>
+    <CafeDetails
+      cafe={{ ...cafe, descriptionHtml: safeHtml }}
+      comments={comments}
+      glimpse={htmlToText(safeHtml)}
+    />
   );
 }

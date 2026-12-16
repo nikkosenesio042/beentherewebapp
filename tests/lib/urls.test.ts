@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directionsUrl, instagramUrl, tiktokUrl } from "@/lib/urls";
+import { directionsUrl, instagramUrl, selectedSlugFromPath, tiktokUrl } from "@/lib/urls";
 
 describe("directionsUrl", () => {
   it("builds a Google Maps directions link to the coordinates", () => {
@@ -21,5 +21,19 @@ describe("tiktokUrl", () => {
   it("builds a profile link with exactly one @", () => {
     expect(tiktokUrl("been.there.nz")).toBe("https://www.tiktok.com/@been.there.nz");
     expect(tiktokUrl("@been.there.nz")).toBe("https://www.tiktok.com/@been.there.nz");
+  });
+});
+
+describe("selectedSlugFromPath", () => {
+  it("returns the cafe slug on a cafe page and null elsewhere", () => {
+    expect(selectedSlugFromPath("/cafe/sanfo-coffee")).toBe("sanfo-coffee");
+    expect(selectedSlugFromPath("/cafe/sanfo-coffee/")).toBe("sanfo-coffee");
+    expect(selectedSlugFromPath("/")).toBeNull();
+    expect(selectedSlugFromPath("/privacy")).toBeNull();
+    expect(selectedSlugFromPath("/cafe")).toBeNull();
+    expect(selectedSlugFromPath(null)).toBeNull();
+  });
+  it("decodes the slug", () => {
+    expect(selectedSlugFromPath("/cafe/caf%C3%A9-x")).toBe("café-x");
   });
 });

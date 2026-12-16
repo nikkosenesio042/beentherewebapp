@@ -37,3 +37,18 @@ test.describe("landing on a desktop", () => {
     await expect(page.getByRole("button", { name: "Expand cafe list" })).toBeHidden();
   });
 });
+
+test.describe("opening and closing a cafe keeps the same map", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test("the map is not rebuilt (a rebuilt Google map would count as another map load)", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("[data-map]").evaluate((el) => ((el as unknown as { __kept: boolean }).__kept = true));
+    await page.getByRole("link", { name: /Sanfo Coffee/ }).first().click();
+    await expect(page).toHaveURL(/\/cafe\/sanfo-coffee$/);
+    await expect(page.getByRole("main", { name: "Sanfo Coffee" })).toBeVisible();
+    expect(await page.locator("[data-map]").evaluate((el) => (el as unknown as { __kept?: boolean }).__kept)).toBe(true);
+    await page.getByRole("button", { name: /back/i }).first().click();
+    await expect(page).toHaveURL(/\/$/);
+    expect(await page.locator("[data-map]").evaluate((el) => (el as unknown as { __kept?: boolean }).__kept)).toBe(true);
+  });
+});

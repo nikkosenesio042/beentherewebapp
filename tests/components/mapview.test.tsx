@@ -182,3 +182,35 @@ describe("MapView (placeholder when there is no API key)", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 });
+
+describe("MapView (Google): opening and closing a cafe", () => {
+  const reduced = () => vi.stubGlobal("matchMedia", (q: string) => ({ matches: true, media: q }));
+  const view = (focusSlug: string | null) => (
+    <MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} focusSlug={focusSlug} onSelect={() => {}} onError={() => {}} />
+  );
+  it("keeps the one map (one billable load) and glides to the cafe, then back out to the default view", async () => {
+    reduced();
+    const { rerender } = render(view(null));
+    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+    calls.moveCamera.mockClear();
+
+    rerender(view(cafes3[1].slug));
+    await waitFor(() => expect(calls.moveCamera).toHaveBeenCalledTimes(1));
+    const open = calls.moveCamera.mock.calls[0][0];
+    expect(open.zoom).toBe(15);
+    expect(Math.abs(open.center.lat - 14.6)).toBeLessThan(0.01);
+
+    rerender(view(null));
+    await waitFor(() => expect(calls.moveCamera).toHaveBeenCalledTimes(2));
+    expect(calls.moveCamera.mock.calls[1][0].zoom).toBeLessThan(15); // back to the overview of every cafe
+    expect(calls.mapOptions).toHaveLength(1); // never created a second map
+    expect(calls.markers).toHaveLength(3); // pins were not rebuilt either
+  });
+  it("opening straight on a cafe page starts focused on it, without a fly-in", async () => {
+    reduced();
+    render(view(cafes3[2].slug));
+    await waitFor(() => expect(calls.setCenter).toHaveBeenCalledWith({ lat: 14.7, lng: 121.2 }));
+    expect(calls.setZoom).toHaveBeenCalledWith(15);
+    expect(calls.fitBounds).not.toHaveBeenCalled();
+  });
+});

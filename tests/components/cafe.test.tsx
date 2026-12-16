@@ -154,10 +154,13 @@ describe("CafeDetails content", () => {
     expect(screen.getByText("Still in soft opening.").closest("[data-expandable]")).not.toHaveClass("max-md:hidden");
     expect(screen.getByRole("button", { name: "Collapse details" })).toHaveAttribute("aria-expanded", "true");
   });
-  it("goes home from the back button when there is no history", async () => {
+  it("always goes to the map from the back button, even when the browser has history (e.g. after Google Maps directions)", async () => {
+    vi.spyOn(window.history, "length", "get").mockReturnValue(5);
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(nav.push).toHaveBeenCalledWith("/");
+    expect(nav.back).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });
 

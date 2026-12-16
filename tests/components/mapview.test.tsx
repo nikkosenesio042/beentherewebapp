@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCafe } from "../helpers";
 
 const calls = vi.hoisted(() => ({
-  fitBounds: vi.fn(), setCenter: vi.fn(), setZoom: vi.fn(), panBy: vi.fn(), extend: vi.fn(),
+  fitBounds: vi.fn(), setCenter: vi.fn(), setZoom: vi.fn(), panBy: vi.fn(), moveCamera: vi.fn(), extend: vi.fn(),
   mapOptions: [] as Record<string, unknown>[],
   markers: [] as { content: HTMLElement; handlers: Record<string, () => void>; map: unknown }[],
   clusterer: { addMarkers: vi.fn(), clearMarkers: vi.fn() },
@@ -24,6 +24,7 @@ import { MapView } from "@/components/landing/MapView";
 import { createPinElement } from "@/components/landing/pinElement";
 
 class FakeMap {
+  moveCamera = calls.moveCamera; getCenter = () => ({ lat: () => 14.6, lng: () => 121.1 }); getZoom = () => 11;
   fitBounds = calls.fitBounds; setCenter = calls.setCenter; setZoom = calls.setZoom; panBy = calls.panBy;
   constructor(_el: unknown, o: Record<string, unknown>) { calls.mapOptions.push(o); }
 }
@@ -95,12 +96,49 @@ describe("MapView (Google)", () => {
       expect(c.lng).toBeGreaterThan(116); expect(c.lng).toBeLessThan(127);
     }
   });
-  it("fits the results again after a search or city filter", async () => {
-    const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
-    const two = cafes3.slice(1);
-    rerender(<MapView apiKey="test-key" cafes={two} borders={borders(two)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(2));
+  describe("changing the filter", () => {
+    const frames = () => {
+      let now = 0;
+      vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => setTimeout(() => { now += 100; cb(now); }, 0));
+      vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
+    };
+    const farCafe = [makeCafe({ lat: 14.59, lng: 121.18 })];
+    it("glides to the new results frame by frame instead of jumping (a far city like Antipolo used to pop)", async () => {
+      frames();
+      vi.stubGlobal("matchMedia", () => ({ matches: false }));
+      const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+      await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+      rerender(<MapView apiKey="test-key" cafes={farCafe} borders={borders(farCafe)} onSelect={() => {}} onError={() => {}} />);
+      await waitFor(() => expect(calls.moveCamera.mock.calls.length).toBeGreaterThan(5));
+      const last = () => calls.moveCamera.mock.calls.at(-1)![0] as { center: { lat: number; lng: number }; zoom: number };
+      await waitFor(() => expect(last().zoom).toBeCloseTo(15, 3));
+      expect(last().center.lng).toBeGreaterThan(121.1);
+      expect(calls.fitBounds).toHaveBeenCalledTimes(1); // only the very first view uses fitBounds
+      expect(calls.setCenter).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    });
+    it("a new choice mid-flight takes over from where the camera is", async () => {
+      frames();
+      vi.stubGlobal("matchMedia", () => ({ matches: false }));
+      const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+      await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+      rerender(<MapView apiKey="test-key" cafes={farCafe} borders={borders(farCafe)} onSelect={() => {}} onError={() => {}} />);
+      await waitFor(() => expect(calls.moveCamera).toHaveBeenCalled());
+      rerender(<MapView apiKey="test-key" cafes={cafes3.slice(1)} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+      await waitFor(() => {
+        const z = (calls.moveCamera.mock.calls.at(-1)![0] as { zoom: number }).zoom;
+        expect(z).toBeLessThan(14);
+      });
+      vi.unstubAllGlobals();
+    });
+    it("moves straight to the new view when the visitor prefers reduced motion", async () => {
+      vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce") }));
+      const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+      await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+      rerender(<MapView apiKey="test-key" cafes={farCafe} borders={borders(farCafe)} onSelect={() => {}} onError={() => {}} />);
+      await waitFor(() => expect(calls.moveCamera).toHaveBeenCalledTimes(1));
+      vi.unstubAllGlobals();
+    });
   });
   it("does not fit bounds and does not throw with zero cafes", async () => {
     render(<MapView apiKey="test-key" cafes={[]} borders={{}} onSelect={() => {}} onError={() => {}} />);

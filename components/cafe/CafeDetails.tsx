@@ -7,7 +7,7 @@ import { CommentField } from "@/components/ui/CommentField";
 import { PageIndicator } from "@/components/ui/PageIndicator";
 import { RoundFrame } from "@/components/ui/RoundFrame";
 import { SheetHandle } from "@/components/ui/SheetHandle";
-import { useSheetSwipe } from "@/components/ui/useSheetSwipe";
+import { useSheetDrag } from "@/components/ui/useSheetDrag";
 import { directionsUrl } from "@/lib/urls";
 import { validateComment } from "@/lib/validation";
 import type { Cafe, Comment } from "@/lib/types";
@@ -40,7 +40,7 @@ function InfoRow({ icon, children }: { icon: string; children: string }) {
 export function CafeDetails({ cafe, comments, glimpse }: Props) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
-  const swipe = useSheetSwipe(setExpanded);
+  const { ref: sheetRef, reveal, motion, toggle: toggleSheet, onTransitionEnd } = useSheetDrag<HTMLElement>({ expanded, onToggle: setExpanded, defaultPeek: 120, peekPadding: 8 });
   const [draft, setDraft] = useState("");
   const [nicknameOpen, setNicknameOpen] = useState(false);
   const [nicknameKey, setNicknameKey] = useState(0);
@@ -106,19 +106,21 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
           </div>
 
           <section
-            {...swipe}
+            ref={sheetRef}
+            data-sheet
+            onTransitionEnd={onTransitionEnd}
             aria-label="Cafe details"
-            className={`flex flex-col bg-white max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:rounded-t-3xl md:min-h-0 ${expanded ? "max-md:top-[72px]" : ""}`}
+            className={`flex flex-col bg-white max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[72px] max-md:z-30 max-md:translate-y-[var(--sheet-y,calc(100%-120px))] max-md:rounded-t-3xl max-md:will-change-transform md:min-h-0 ${motion}`}
           >
-            <SheetHandle expanded={expanded} onToggle={setExpanded} expandLabel="Expand details" collapseLabel="Collapse details" />
+            <SheetHandle expanded={expanded} onToggle={toggleSheet} expandLabel="Expand details" collapseLabel="Collapse details" />
             <div data-sheet-scroll className="min-h-0 flex-1 overflow-y-auto px-4 max-md:pt-1 md:pt-4">
               <div className="mb-2 flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/brand/avatar.png" alt="" width={32} height={32} className="size-8 rounded-full" />
                 <p className="text-h2 text-brand-green">been there by nik &amp; zel</p>
               </div>
-              {!expanded && <p className="truncate pb-3 text-body-small text-neutral-800 md:hidden">{glimpse}</p>}
-              <div data-expandable className={expanded ? "" : "max-md:hidden"}>
+              {!reveal && <p data-peek-end className="truncate pb-3 text-body-small text-neutral-800 md:hidden">{glimpse}</p>}
+              <div data-expandable className={reveal ? "" : "max-md:hidden"}>
                 <div
                   className="text-body text-neutral-800 [&_a]:text-orange-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-5"
                   dangerouslySetInnerHTML={{ __html: cafe.descriptionHtml }}
@@ -132,7 +134,7 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
                 <CommentList comments={comments} />
               </div>
             </div>
-            <div className="shrink-0 border-t border-neutral-100 px-4 pt-3 max-md:pb-[max(8px,env(safe-area-inset-bottom))] md:pb-2">
+            <div data-comment-bar className={`shrink-0 border-t border-neutral-100 px-4 pt-3 max-md:pb-[max(8px,env(safe-area-inset-bottom))] md:pb-2 ${expanded ? "" : "max-md:invisible"}`}>
               <CommentField value={draft} onChange={setDraft} onSend={() => { setError(null); setNicknameOpen(true); }} />
               <p className="py-2 text-center text-body-small text-neutral-800">
                 By commenting, I agree to been there&apos;s{" "}

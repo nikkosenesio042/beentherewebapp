@@ -1,0 +1,183 @@
+import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeCafe } from "../helpers";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
+vi.mock("@googlemaps/js-api-loader", () => ({ importLibrary: vi.fn(), setOptions: vi.fn() }));
+vi.mock("@googlemaps/markerclusterer", () => ({ MarkerClusterer: class {} }));
+
+import { LandingShell } from "@/components/landing/LandingShell";
+import { CafeDetails } from "@/components/cafe/CafeDetails";
+
+const cafes = [
+  makeCafe({ name: "Older Cafe", city: "Manila", publishedAt: "2026-02-01T00:00:00Z" }),
+  makeCafe({ name: "Newest Cafe", city: "Makati", publishedAt: "2026-05-01T00:00:00Z" }),
+];
+const cafe = makeCafe({ id: "c1", name: "Sanfo Coffee", descriptionHtml: "<p>Long text</p>" });
+
+// jsdom has no layout: give every sheet a 700px-tall box. The built-in peek heights then fix the collapsed
+// offset (drawer 300 -> 400px down, details 120 -> 580px down).
+const DRAWER_REST = 400;
+const DETAILS_REST = 580;
+let now = 0;
+beforeEach(() => {
+  now = 0;
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(700);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const y = () => (document.querySelector("[data-sheet]") as HTMLElement).style.getPropertyValue("--sheet-y");
+const sheet = () => document.querySelector("[data-sheet]") as HTMLElement;
+const finger = (el: Element) => ({
+  down: (at: number) => fireEvent.touchStart(el, { touches: [{ clientY: at }] }),
+  move: (at: number, ms = 100) => { now += ms; fireEvent.touchMove(el, { touches: [{ clientY: at }] }); },
+  up: (at: number) => fireEvent.touchEnd(el, { changedTouches: [{ clientY: at }] }),
+});
+const firstCard = () => screen.getAllByRole("heading", { level: 2 })[0];
+
+describe("the cafe list drawer follows the finger", () => {
+  it("starts collapsed, resting a peek's height above the bottom", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    expect(y()).toBe(`${DRAWER_REST}px`);
+    expect(screen.getByRole("button", { name: "Expand cafe list" })).toHaveAttribute("aria-expanded", "false");
+  });
+  it("moves with the finger while dragging, one pixel for one pixel", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const f = finger(firstCard());
+    f.down(600);
+    f.move(560);
+    expect(y()).toBe(`${DRAWER_REST - 40}px`);
+    f.move(450);
+    expect(y()).toBe(`${DRAWER_REST - 150}px`);
+  });
+  it("shows the rest of the list while dragging so it is not cut off mid-way", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const second = () => screen.getAllByRole("heading", { level: 2 })[1].closest("a")!;
+    expect(second()).toHaveClass("max-md:hidden");
+    const f = finger(firstCard());
+    f.down(600);
+    f.move(560);
+    expect(second()).not.toHaveClass("max-md:hidden");
+  });
+  it("cannot be dragged past fully open or below its resting place", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const f = finger(firstCard());
+    f.down(600);
+    f.move(100);
+    expect(y()).toBe("0px");
+    f.move(900);
+    expect(y()).toBe(`${DRAWER_REST}px`);
+  });
+  it("opens fully when released past halfway and closes again when released before halfway", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    let f = finger(firstCard());
+    f.down(600); f.move(300, 600); f.up(300);
+    expect(y()).toBe("0px");
+    expect(screen.getByRole("button", { name: "Collapse cafe list" })).toHaveAttribute("aria-expanded", "true");
+    f = finger(firstCard());
+    f.down(100); f.move(150, 600); f.up(150);
+    expect(y()).toBe("0px");
+    expect(screen.getByRole("button", { name: "Collapse cafe list" })).toBeInTheDocument();
+  });
+  it("snaps back when released after only a short, slow pull", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const f = finger(firstCard());
+    f.down(600); f.move(560, 800); f.up(560);
+    expect(y()).toBe(`${DRAWER_REST}px`);
+    expect(screen.getByRole("button", { name: "Expand cafe list" })).toBeInTheDocument();
+  });
+  it("a quick flick opens it even though it did not travel far", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const f = finger(firstCard());
+    f.down(600); f.move(570, 40); f.up(570);
+    expect(y()).toBe("0px");
+    expect(screen.getByRole("button", { name: "Collapse cafe list" })).toBeInTheDocument();
+  });
+  it("a flick down closes it", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    let f = finger(firstCard());
+    f.down(600); f.move(300, 600); f.up(300);
+    f = finger(firstCard());
+    f.down(200); f.move(240, 40); f.up(240);
+    expect(y()).toBe(`${DRAWER_REST}px`);
+  });
+  it("ignores tiny movements so taps still open a cafe", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const f = finger(firstCard());
+    f.down(600); f.move(597); f.up(597);
+    expect(y()).toBe(`${DRAWER_REST}px`);
+    expect(screen.getByRole("button", { name: "Expand cafe list" })).toBeInTheDocument();
+  });
+  it("when open, a swipe up scrolls the list instead of dragging the sheet", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    let f = finger(firstCard());
+    f.down(600); f.move(300, 600); f.up(300);
+    f = finger(firstCard());
+    f.down(500);
+    const notPrevented = fireEvent.touchMove(firstCard(), { touches: [{ clientY: 400 }] });
+    expect(notPrevented).toBe(true); // native scrolling was not blocked
+    expect(y()).toBe("0px");
+  });
+  it("when open and scrolled down, a swipe down scrolls back up instead of closing", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    let f = finger(firstCard());
+    f.down(600); f.move(300, 600); f.up(300);
+    (firstCard().closest("[data-sheet-scroll]") as HTMLElement).scrollTop = 80;
+    f = finger(firstCard());
+    f.down(300); f.move(500, 600); f.up(500);
+    expect(y()).toBe("0px");
+  });
+  it("blocks the page's own scroll only while the sheet is being dragged", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const f = finger(firstCard());
+    f.down(600);
+    expect(fireEvent.touchMove(firstCard(), { touches: [{ clientY: 520 }] })).toBe(false);
+  });
+  it("the handle still toggles by tap and keyboard", async () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    await userEvent.click(screen.getByRole("button", { name: "Expand cafe list" }));
+    expect(y()).toBe("0px");
+    await userEvent.click(screen.getByRole("button", { name: "Collapse cafe list" }));
+    expect(y()).toBe(`${DRAWER_REST}px`);
+  });
+  it("takes no part on desktop: the sheet is only moved by the phone-size classes", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    expect(sheet().className).toMatch(/max-md:translate-y-/);
+    expect(sheet().className).not.toMatch(/(^|\s)translate-y-/);
+  });
+});
+
+describe("the cafe details sheet", () => {
+  it("starts collapsed and follows the finger like the list", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="Long text" />);
+    expect(y()).toBe(`${DETAILS_REST}px`);
+    const f = finger(screen.getByText("been there by nik & zel"));
+    f.down(600); f.move(500);
+    expect(y()).toBe(`${DETAILS_REST - 100}px`);
+  });
+  it("keeps the comment box out of sight until the sheet is completely open, so the photos stay clear", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="Long text" />);
+    const box = () => screen.getByRole("textbox", { name: "Add a comment" }).closest("[data-comment-bar]")!;
+    expect(box()).toHaveClass("max-md:invisible");
+    const f = finger(screen.getByText("been there by nik & zel"));
+    f.down(600); f.move(500);
+    expect(box()).toHaveClass("max-md:invisible"); // still hidden while the sheet is only part-way up
+    f.move(30, 600); f.up(30);
+    expect(y()).toBe("0px");
+    expect(box()).not.toHaveClass("max-md:invisible");
+  });
+  it("hides the comment box again as soon as the sheet is closed, and it cannot be reached by keyboard while hidden", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="Long text" />);
+    const box = () => screen.getByRole("textbox", { name: "Add a comment" }).closest("[data-comment-bar]")!;
+    await userEvent.click(screen.getByRole("button", { name: "Expand details" }));
+    expect(box()).not.toHaveClass("max-md:invisible");
+    await userEvent.click(screen.getByRole("button", { name: "Collapse details" }));
+    expect(box()).toHaveClass("max-md:invisible");
+  });
+  it("keeps the comment box in the layout when hidden, so opening the sheet does not shift the content", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="Long text" />);
+    expect(screen.getByRole("textbox", { name: "Add a comment" }).closest("[data-comment-bar]")).not.toHaveClass("max-md:hidden");
+  });
+});

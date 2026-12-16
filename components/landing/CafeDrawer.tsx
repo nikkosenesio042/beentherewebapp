@@ -4,7 +4,7 @@ import { CafeCard } from "@/components/ui/CafeCard";
 import { Chip } from "@/components/ui/Chip";
 import { SearchField } from "@/components/ui/SearchField";
 import { SheetHandle } from "@/components/ui/SheetHandle";
-import { useSheetSwipe } from "@/components/ui/useSheetSwipe";
+import { useSheetDrag } from "@/components/ui/useSheetDrag";
 import type { Cafe } from "@/lib/types";
 
 type Props = {
@@ -21,14 +21,16 @@ type Props = {
 
 // Bottom sheet below 768px, left sidebar panel from 768px up.
 export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQuery, expanded, onToggle }: Props) {
-  const swipe = useSheetSwipe(onToggle);
+  const { ref: sheetRef, reveal, motion, toggle: toggleSheet, onTransitionEnd } = useSheetDrag<HTMLElement>({ expanded, onToggle, defaultPeek: 300, peekPadding: 16 });
   return (
     <section
-      {...swipe}
+      ref={sheetRef}
+      data-sheet
+      onTransitionEnd={onTransitionEnd}
       aria-label="Cafes"
-      className={`pointer-events-auto flex flex-col bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.16)] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-3xl md:min-h-0 md:flex-1 md:rounded-3xl md:shadow-[0_2px_16px_rgba(0,0,0,0.16)] ${expanded ? "max-md:top-[80px]" : ""}`}
+      className={`pointer-events-auto flex flex-col bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.16)] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[80px] max-md:translate-y-[var(--sheet-y,calc(100%-300px))] max-md:rounded-t-3xl max-md:will-change-transform md:min-h-0 md:flex-1 md:rounded-3xl md:shadow-[0_2px_16px_rgba(0,0,0,0.16)] ${motion}`}
     >
-      <SheetHandle expanded={expanded} onToggle={onToggle} expandLabel="Expand cafe list" collapseLabel="Collapse cafe list" />
+      <SheetHandle expanded={expanded} onToggle={toggleSheet} expandLabel="Expand cafe list" collapseLabel="Collapse cafe list" />
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[max(16px,env(safe-area-inset-bottom))] max-md:pt-1 md:py-4">
         <SearchField value={query} onChange={onQuery} />
@@ -46,14 +48,13 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
           {totalCount > 0 && cafes.length === 0 && (
             <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes match your search.</p>
           )}
-          {cafes.map((cafe, i) => (
-            <CafeCard
-              key={cafe.id}
-              cafe={cafe}
-              href={`/cafe/${cafe.slug}`}
-              className={!expanded && i > 0 ? "max-md:hidden" : ""}
-            />
-          ))}
+          {cafes.map((cafe, i) => {
+            const card = (
+              <CafeCard cafe={cafe} href={`/cafe/${cafe.slug}`} className={!reveal && i > 0 ? "max-md:hidden" : ""} />
+            );
+            // The first card marks how much of the sheet shows when collapsed.
+            return i === 0 ? <div key={cafe.id} data-peek-end>{card}</div> : <div key={cafe.id} className="contents">{card}</div>;
+          })}
         </div>
       </div>
     </section>

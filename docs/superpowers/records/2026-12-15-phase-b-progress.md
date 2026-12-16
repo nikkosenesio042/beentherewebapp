@@ -44,3 +44,9 @@ Waiting on the owner for:
 2. In Supabase: Authentication → Users → Add user (auto-confirm, strong password kept private); turn off public sign-up; run `insert into public.admins (email) values ('…');` in the SQL Editor.
 Then: login page, `isAllowedAdmin` / `requireAdmin`, `proxy.ts` (Next 16 replaces middleware) redirecting logged-out visitors, `ADMIN_EMAILS` in `.env.example`, tests. Real login to be tried by the owner once deployed.
 After that: Task 9 (admin cafe management), Task 10 (comment approvals), Phase C (privacy policy draft, icons, accessibility, deploy guide with Cloudflare + Vercel walk-throughs), final self-review.
+
+## Update 2026-12-16 — mobile polish round
+- **Comment box:** on phones the cafe page hides the comment box (and its privacy note) until the details sheet is committed fully open, so photos stay clear. It stays hidden while the sheet is only part-way up.
+- **Seamless drag:** both phone sheets (cafe list, cafe details) now follow the finger 1:1 (`components/ui/useSheetDrag.ts`), then glide open or closed on release: past halfway, or a quick flick (>0.5 px/ms over the last 100 ms), decides. An open sheet only drags down from the top of its scroll area, so its content still scrolls; page scrolling is blocked only while dragging. Handle tap/keyboard still toggles. Reduced-motion visitors get no glide animation.
+- **Antipolo chip pop:** Google's `fitBounds` only glides for short moves and jumps for far ones (Antipolo). City/search changes now fly the camera ourselves (`lib/mapCamera.ts`): eased glide that pulls back mid-flight for far targets; the very first view still uses `fitBounds`. Reduced-motion: direct move. Verified by unit tests only (no Maps key on the build machine) — owner to confirm on the live site.
+- Checks: 209 unit tests, 8 browser tests, type-check, lint; drag verified in real Chromium with emulated touch on a phone-size viewport.

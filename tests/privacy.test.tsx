@@ -22,20 +22,30 @@ describe("/privacy", () => {
     expect(screen.getAllByText(/nickname/i).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /@been\.there\.nz/ }).length).toBeGreaterThan(0);
   });
-  it("marks every retention period as a placeholder for the owners to confirm", () => {
+  it("has no placeholders left and states each retention period", () => {
     const { container } = render(<PrivacyPage />);
-    expect(container.textContent?.match(/\[TO CONFIRM/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+    const text = container.textContent ?? "";
+    expect(text).not.toMatch(/TO CONFIRM|\[|\]/);
+    expect(text).toMatch(/Approved comments:[^.]*until you or the commenter ask/i);
+    expect(text).toMatch(/Pending or rejected comments:[^.]*30 days/i);
+    expect(text).toMatch(/Hashed IP addresses:[^.]*30 days/i);
+  });
+  it("says only admins get a sign-in cookie and that Google and Cloudflare may use their own", () => {
+    const { container } = render(<PrivacyPage />);
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/Google Maps and Cloudflare Turnstile may use their own cookies/i);
+    expect(text).toMatch(/sign-in cookie is used by admins only/i);
   });
   it("does not mention a contact form or messages (Contact Us only links to socials)", () => {
     const { container } = render(<PrivacyPage />);
     expect(container.textContent).not.toMatch(/contact form|contact message/i);
   });
-  it("links back to the map and stays out of search engines while it is a draft", () => {
+  it("links back to the map and can be found by search engines", () => {
     render(<PrivacyPage />);
     const back = screen.getByRole("link", { name: /back to the map/i });
     expect(back).toHaveAttribute("href", "/");
     expect(back.className).toContain("bg-orange-500");
     expect(back.querySelector("svg")).not.toBeNull();
-    expect(metadata.robots).toMatchObject({ index: false });
+    expect(metadata.robots).toBeUndefined();
   });
 });

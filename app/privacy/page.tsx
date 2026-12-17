@@ -5,7 +5,6 @@ import { SOCIAL_HANDLE, instagramUrl, tiktokUrl } from "@/lib/urls";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · been there by nik & zel",
-  robots: { index: false, follow: false },
 };
 
 const HANDLE = SOCIAL_HANDLE;
@@ -56,9 +55,9 @@ export default function PrivacyPage() {
 
       <Section title="How long we keep it">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Approved comments: [TO CONFIRM — owners to set a period] or until you ask us to remove them.</li>
-          <li>Rejected or pending comments: [TO CONFIRM — owners to set a period].</li>
-          <li>Hashed IP addresses: [TO CONFIRM — owners to set a period].</li>
+          <li>Approved comments: kept until you or the commenter ask us to remove them, or until the cafe is taken off the site.</li>
+          <li>Pending or rejected comments: deleted within 30 days.</li>
+          <li>Hashed IP addresses: deleted within 30 days.</li>
         </ul>
       </Section>
 
@@ -71,8 +70,8 @@ export default function PrivacyPage() {
           <li>Cloudflare Turnstile — checks that a comment is posted by a person, not a bot.</li>
         </ul>
         <p>
-          Cookies and similar storage: Google Maps and Turnstile may set their own cookies [TO CONFIRM — owners to verify
-          against the live site]. Our own sign-in cookie is used by admins only; visitors get none from us.
+          Cookies and similar storage: Google Maps and Cloudflare Turnstile may use their own cookies or browser storage.
+          Our own sign-in cookie is used by admins only; visitors get none from us.
         </p>
       </Section>
 

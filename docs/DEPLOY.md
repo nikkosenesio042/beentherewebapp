@@ -59,11 +59,11 @@ The site already works at your `vercel.app` address: anyone with the link can us
 **A. Tidy up (about 10 minutes)**
 1. `/admin/comments` → delete any test comments.
 2. `/admin/cafes` → make sure every cafe you want visible is **Published**, drafts stay hidden.
-3. Privacy page: replace the three `[TO CONFIRM …]` lines (how long you keep comments, rejected comments and hashed IP addresses; whether Google/Cloudflare set cookies) and tell Claude, who removes the "hide from search engines" tag on `/privacy`.
+3. Privacy page: DONE (2026-12-17). It promises that pending/rejected comments and hashed IP addresses are deleted within 30 days. The site does not delete them automatically, so every month: `/admin/comments` → delete old pending/rejected comments (hashed IPs go with them).
 
 **B. Protect your wallet (Google, one time)**
 4. console.cloud.google.com → Billing → **Budgets & alerts** → budget about $5, alerts at 50% and 100%.
-5. APIs & Services → Maps JavaScript API → **Quotas** → cap map loads per day (about 300).
+5. Daily map-load cap: on the free trial Google shows "Map loads per day: Unlimited, Adjustable: No", so it cannot be set (checked 2026-12-17). The trial can't bill you; before pressing **Upgrade**, revisit cost limits. Budget alert `been-there-maps` is already created ($10/month, alerts at 50/90/100%).
 6. Credentials → your key → Website restrictions → keep only `https://beentherewebapp.vercel.app/*` (and your custom domain later). Remove the long branch address and any `*.vercel.app` wildcard.
 
 **C. Make `main` the production branch (so test work never goes live by accident)**

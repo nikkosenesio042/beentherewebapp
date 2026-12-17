@@ -67,7 +67,7 @@ The site already works at your `vercel.app` address: anyone with the link can us
 6. Credentials → your key → Website restrictions → keep only `https://beentherewebapp.vercel.app/*` (and your custom domain later). Remove the long branch address and any `*.vercel.app` wildcard.
 
 **C. Make `main` the production branch (so test work never goes live by accident)**
-7. GitHub → merge `claude/loving-euler-s1bz2q` into `main` (ask Claude to do it, or press **Merge** on a pull request).
+7. DONE (2026-12-17): the `main` branch was created from the tested version. For later changes, Claude merges the working branch into `main` only when you say so.
 8. Vercel → Settings → **Environments → Production** (or Git) → Production Branch = `main` → save.
 9. Check Settings → Environment Variables: every name in the table above is ticked for **Production**.
 10. Deployments → redeploy the latest `main` build, wait for **Ready**.

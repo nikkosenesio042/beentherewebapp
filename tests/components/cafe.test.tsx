@@ -1,11 +1,14 @@
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCafe } from "../helpers";
 import type { CafeImage, Comment } from "@/lib/types";
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
+
+const hard = vi.hoisted(() => ({ go: vi.fn() }));
+vi.mock("@/lib/hardNavigate", () => ({ hardNavigate: hard.go }));
 
 import { PhotoCarousel } from "@/components/cafe/PhotoCarousel";
 import { CommentList } from "@/components/cafe/CommentList";
@@ -161,6 +164,33 @@ describe("CafeDetails content", () => {
     expect(nav.push).toHaveBeenCalledWith("/");
     expect(nav.back).not.toHaveBeenCalled();
     vi.restoreAllMocks();
+  });
+});
+
+describe("Back button fallback", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    hard.go.mockClear();
+    window.history.pushState({}, "", "/cafe/sanfo-coffee");
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.pushState({}, "", "/");
+  });
+  it("forces a normal page load to the map if the in-page navigation did not happen (frozen page after the Google Maps app)", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(nav.push).toHaveBeenCalledWith("/");
+    expect(hard.go).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(hard.go).toHaveBeenCalledWith("/");
+  });
+  it("does not force anything when the in-page navigation worked", async () => {
+    nav.push.mockImplementationOnce(() => window.history.pushState({}, "", "/"));
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(hard.go).not.toHaveBeenCalled();
   });
 });
 

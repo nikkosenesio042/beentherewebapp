@@ -10,6 +10,7 @@ import { RoundFrame } from "@/components/ui/RoundFrame";
 import { SheetHandle } from "@/components/ui/SheetHandle";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
 import { directionsUrl } from "@/lib/urls";
+import { hardNavigate } from "@/lib/hardNavigate";
 import { validateComment } from "@/lib/validation";
 import type { Cafe, Comment } from "@/lib/types";
 import { CommentList } from "./CommentList";
@@ -53,6 +54,11 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
   // after tapping Get directions), which made this button seem to do nothing.
   function goBack() {
     router.push("/");
+    // If the page was frozen (Safari after the Google Maps app) the in-page navigation can silently do nothing.
+    // Shortly after, if we are still on this cafe, load the map as a normal page.
+    window.setTimeout(() => {
+      if (window.location.pathname !== "/") hardNavigate("/");
+    }, 1500);
   }
 
   async function submit(nickname: string, turnstileToken: string) {

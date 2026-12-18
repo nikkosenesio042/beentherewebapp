@@ -83,12 +83,20 @@ test.describe("arriving at the site", () => {
   test("the nav, drawer and pins all start in the same moment, never one after another", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    const read = () => page.evaluate(() => {
-      const found = ["nav-in", "drawer-in", "pin-in"].map((n) => document.getAnimations().find((a) => (a as CSSAnimation).animationName === n));
-      return found.every(Boolean) ? found.map((a) => a!.startTime as number) : null;
-    });
-    await expect.poll(read, { timeout: 15000 }).not.toBeNull();
-    const starts = (await read())!;
+    // The three overlap for under a second, so watch every frame rather than sampling now and then.
+    const starts = await page.evaluate(
+      () =>
+        new Promise<number[]>((resolve, reject) => {
+          const deadline = performance.now() + 15000;
+          const look = () => {
+            const found = ["nav-in", "drawer-in", "pin-in"].map((n) => document.getAnimations().find((a) => (a as CSSAnimation).animationName === n));
+            if (found.every(Boolean)) return resolve(found.map((a) => a!.startTime as number));
+            if (performance.now() > deadline) return reject(new Error("the nav, drawer and pins never animated together"));
+            requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
     expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(120);
   });
 

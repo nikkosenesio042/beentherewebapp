@@ -7,6 +7,7 @@ type Phase = "rest" | "drag" | "settle";
 const SLOP = 6; // px before a touch counts as a drag (so taps still open cafes)
 const FLICK = 0.5; // px per ms: a quick flick goes its way even if it did not travel far
 const FLICK_WINDOW = 100; // ms of recent movement used to judge speed
+const MIN_PEEK = 160; // most px of a sheet that always stay showing when collapsed (a sheet whose own peek is smaller keeps that), so it can never slide out of reach
 const SETTLE_MS = 450; // safety net if no transitionend arrives (e.g. reduced motion)
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -46,7 +47,12 @@ export function useSheetDrag<T extends HTMLElement>({ expanded, onToggle, defaul
     setPhase(p);
   }, []);
 
-  const collapsedY = useCallback(() => Math.max(0, (ref.current?.offsetHeight ?? 0) - peek.current), []);
+  // How far down the collapsed sheet rests. The visible part is never smaller than the sheet's minimum peek, whatever was measured.
+  const minPeek = Math.min(MIN_PEEK, defaultPeek);
+  const collapsedY = useCallback(() => {
+    const h = ref.current?.offsetHeight ?? 0;
+    return Math.max(0, h - Math.min(h, Math.max(minPeek, peek.current)));
+  }, [minPeek]);
   const setY = useCallback((px: number) => ref.current?.style.setProperty("--sheet-y", `${px}px`), []);
 
   const toggle = useCallback(
@@ -67,7 +73,10 @@ export function useSheetDrag<T extends HTMLElement>({ expanded, onToggle, defaul
     if (phase === "rest" && !expanded) {
       const end = el.querySelector("[data-peek-end]");
       const r = end?.getBoundingClientRect();
-      if (r && r.height > 0) peek.current = r.bottom - el.getBoundingClientRect().top + peekPadding;
+      // If the list is scrolled, the first card has moved up by that much: put it back before measuring. Without this
+      // a scrolled list measured a tiny peek and the sheet slid almost (or completely) out of sight.
+      const scrolled = (el.querySelector("[data-sheet-scroll]") as HTMLElement | null)?.scrollTop ?? 0;
+      if (r && r.height > 0) peek.current = r.bottom + scrolled - el.getBoundingClientRect().top + peekPadding;
     }
     if (phase !== "drag") setY(expanded ? 0 : collapsedY());
   });

@@ -181,3 +181,42 @@ describe("the cafe details sheet", () => {
     expect(screen.getByRole("textbox", { name: "Add a comment" }).closest("[data-comment-bar]")).not.toHaveClass("max-md:hidden");
   });
 });
+
+describe("the drawer can never disappear off the bottom of the screen", () => {
+  const rect = (top: number, bottom: number) => ({ top, bottom, height: bottom - top, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+  // The sheet starts at y=100. Its first card is "peek-end"; where it is measured decides how much of the sheet stays visible.
+  const measure = (cardBottom: number) =>
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this.hasAttribute("data-peek-end")) return rect(cardBottom - 140, cardBottom);
+      if (this.hasAttribute("data-sheet")) return rect(100, 800);
+      return rect(0, 0);
+    });
+
+  it("keeps the search and city chips in view even when the first card is measured scrolled out of sight", () => {
+    measure(110); // first card scrolled almost out of the top of the list: bottom only 10px below the sheet's top
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    expect(Number.parseFloat(y())).toBeLessThanOrEqual(700 - 160); // at least 160px of the 700px sheet remains showing
+  });
+
+  it("measures the first card as if the list were scrolled back to the top", () => {
+    measure(110);
+    vi.spyOn(Element.prototype, "scrollTop", "get").mockReturnValue(300); // the list has been scrolled 300px
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    // true bottom of the first card = 110 + 300 = 410, so peek = 410 - 100 + 16 = 326 and the sheet rests 700 - 326 down
+    expect(y()).toBe(`${700 - 326}px`);
+  });
+
+  it("never rests lower than its own height even if measured nonsense (a negative card position)", () => {
+    measure(-500);
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    expect(Number.parseFloat(y())).toBeLessThanOrEqual(700 - 160);
+    expect(Number.parseFloat(y())).toBeGreaterThanOrEqual(0);
+  });
+
+  it("when hidden-looking, the open and close buttons still work (the handle stays reachable)", async () => {
+    measure(110);
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    await userEvent.click(screen.getByRole("button", { name: "Expand cafe list" }));
+    expect(y()).toBe("0px");
+  });
+});

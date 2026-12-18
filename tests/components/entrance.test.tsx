@@ -37,7 +37,7 @@ describe("Google map pins", () => {
   it("ease in with a stagger, then drop the entrance class so zooming never replays it", () => {
     const el = createPinElement(makeCafe(), "orange", { enter: 3 });
     expect(el).toHaveClass("pin-enter");
-    expect(el.style.getPropertyValue("--pin-delay")).toBe("270ms");
+    expect(el.style.getPropertyValue("--pin-delay")).toBe("500ms");
     fireEvent.animationEnd(el);
     expect(el).not.toHaveClass("pin-enter");
   });
@@ -46,6 +46,6 @@ describe("Google map pins", () => {
     expect(createClusterElement(4)).not.toHaveClass("pin-enter");
   });
   it("cap the stagger so a long list never makes a late pin wait", () => {
-    expect(createPinElement(makeCafe(), "green", { enter: 500 }).style.getPropertyValue("--pin-delay")).toBe("720ms");
+    expect(createPinElement(makeCafe(), "green", { enter: 500 }).style.getPropertyValue("--pin-delay")).toBe("1050ms");
   });
 });

@@ -12,13 +12,13 @@
   --animate-fade-in: fade-in 220ms ease-out;
   --animate-pop-in: pop-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-sheet-rise: sheet-rise 360ms cubic-bezier(0.22, 1, 0.36, 1);
-  /* Arriving at the site: the nav drops in, the drawer rises, the pins follow. Decelerating curves, so each settles softly. */
-  --animate-nav-in: nav-in 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  --animate-drawer-in: drawer-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
-  --animate-sheet-in: sheet-in 760ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
-  --animate-pin-in: pin-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* Arriving at the site: the nav drops in, the drawer rises, the pins follow. A gentle ease-in-out, so the fade from 0% to 100% opacity is clearly seen rather than finishing in the first instant. */
+  --animate-nav-in: nav-in 900ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  --animate-drawer-in: drawer-in 1100ms cubic-bezier(0.4, 0, 0.2, 1) 250ms backwards;
+  --animate-sheet-in: sheet-in 1200ms cubic-bezier(0.4, 0, 0.2, 1) 250ms backwards;
+  --animate-pin-in: pin-in 800ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
   @keyframes nav-in {
-    from { opacity: 0; transform: translateY(-28px); }
+    from { opacity: 0; transform: translateY(-24px); }
   }
   @keyframes drawer-in {
     from { opacity: 0; transform: translateY(48px); }
@@ -123,7 +123,7 @@ body {
 
 /* Google Maps pins are plain DOM elements made in script, so their entrance lives here, not in a Tailwind class. */
 .pin-enter {
-  animation: pin-in 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--pin-delay, 0ms) backwards;
+  animation: pin-in 800ms cubic-bezier(0.4, 0, 0.2, 1) var(--pin-delay, 0ms) backwards;
   transform-origin: 50% 100%;
 }
 @media (prefers-reduced-motion: reduce) {

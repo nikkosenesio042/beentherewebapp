@@ -61,7 +61,7 @@ test.describe("arriving at the site", () => {
     await page.goto("/");
     expect(await names(page, "nav[aria-label=Main] >> xpath=..")).toBe("nav-in");
     expect(await names(page, "[data-sheet]")).toBe("drawer-in");
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(2000);
     const nav = (await page.locator("nav[aria-label=Main]").boundingBox())!;
     expect(nav.y).toBe(16); // its normal top padding
     expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName).filter((n) => ["nav-in", "drawer-in", "sheet-in", "pin-in"].includes(n)).length)).toBe(0);
@@ -71,7 +71,7 @@ test.describe("arriving at the site", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     expect(await names(page, "[data-sheet]")).toBe("sheet-in");
-    await page.waitForTimeout(1300);
+    await page.waitForTimeout(2100);
     const closed = (await page.locator("[data-sheet]").boundingBox())!.y;
     expect(closed).toBeGreaterThan(844 / 2);
     await page.getByRole("button", { name: "Expand cafe list" }).click();

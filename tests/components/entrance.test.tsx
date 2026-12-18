@@ -14,23 +14,24 @@ describe("the landing screen eases in when a visitor arrives", () => {
   const cafes = [makeCafe({ name: "Foam" }), makeCafe({ name: "Brew" })];
 
   it("slides the top nav down from above, and never for reduced-motion visitors", () => {
-    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" splash={false} />);
     const nav = container.querySelector("nav")!.parentElement as HTMLElement;
     expect(nav).toHaveClass("animate-nav-in", "motion-reduce:animate-none");
   });
 
   it("slides the cafe drawer up from below (phone and desktop), and never for reduced-motion visitors", () => {
-    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" splash={false} />);
     const drawer = container.querySelector("[data-sheet]") as HTMLElement;
     expect(drawer).toHaveClass("max-md:animate-sheet-in", "md:animate-drawer-in", "max-md:motion-reduce:animate-none", "md:motion-reduce:animate-none");
   });
 
   it("eases the placeholder map's pins in one after another", () => {
-    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" splash={false} />);
     const pins = [...container.querySelectorAll<HTMLElement>("[data-map] button")];
     expect(pins).toHaveLength(2);
-    pins.forEach((p) => expect(p).toHaveClass("animate-pin-in", "motion-reduce:animate-none"));
-    expect(pins[1].style.animationDelay).not.toBe(pins[0].style.animationDelay);
+    // the same held-until-ready entrance the Google pins use, so they never play unseen behind the splash
+    pins.forEach((p) => expect(p).toHaveClass("pin-enter"));
+    expect(pins[1].style.getPropertyValue("--pin-delay")).not.toBe(pins[0].style.getPropertyValue("--pin-delay"));
   });
 });
 
@@ -62,7 +63,7 @@ describe("everything arrives together, once the map is on screen", () => {
 
   it("holds the map, nav and drawer back while Google's map is still loading", () => {
     loader.importLibrary.mockReturnValue(new Promise(() => {}));
-    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="key" />);
+    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="key" splash={false} />);
     const { map, nav, drawer } = parts(container);
     for (const el of [map, nav, drawer]) expect(el).toHaveClass("invisible");
     expect(nav).not.toHaveClass("animate-nav-in");
@@ -72,7 +73,7 @@ describe("everything arrives together, once the map is on screen", () => {
   it("never leaves the page hidden: a map that is slow to settle is shown after a few seconds", () => {
     vi.useFakeTimers();
     loader.importLibrary.mockReturnValue(new Promise(() => {}));
-    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="key" />);
+    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="key" splash={false} />);
     act(() => { vi.advanceTimersByTime(4000); });
     const { map, nav } = parts(container);
     expect(map).not.toHaveClass("invisible");
@@ -81,13 +82,13 @@ describe("everything arrives together, once the map is on screen", () => {
 
   it("shows the page at once when the map cannot load", async () => {
     loader.importLibrary.mockRejectedValue(new Error("RefererNotAllowed"));
-    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="key" />);
+    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="key" splash={false} />);
     await act(async () => {});
     expect(parts(container).nav).not.toHaveClass("invisible");
   });
 
   it("starts the nav, drawer and pins in the same instant", () => {
-    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" splash={false} />);
     const { nav, drawer } = parts(container);
     expect(container.firstElementChild).toHaveAttribute("data-ready");
     expect(nav).toHaveClass("animate-nav-in");

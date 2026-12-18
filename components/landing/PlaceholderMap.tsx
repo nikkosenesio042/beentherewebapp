@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { projectPins } from "@/lib/geo";
 import { pinBorderColor, pinDelayMs } from "./pinElement";
 import type { MapProps } from "./GoogleMap";
@@ -50,10 +50,10 @@ export function PlaceholderMap({
             style={{
               left: `${pos[c.id].x}%`,
               top: `${pos[c.id].y}%`,
-              animationDelay: `${pinDelayMs(i)}ms`,
+              "--pin-delay": `${pinDelayMs(i)}ms`,
               borderColor: pinBorderColor(borders[c.id] ?? "orange"),
-            }}
-            className="absolute h-14 w-[42px] animate-pin-in motion-reduce:animate-none -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-[3px] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
+            } as CSSProperties}
+            className="pin-enter absolute h-14 w-[42px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-[3px] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

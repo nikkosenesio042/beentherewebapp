@@ -6,8 +6,10 @@ import { TopNav } from "@/components/ui/TopNav";
 import { citiesOf, filterCafes, pinBorders, sortForDisplay } from "@/lib/cafes";
 import type { Cafe } from "@/lib/types";
 import { ContactModal } from "@/components/cafe/ContactModal";
+import { markSplashSeen, splashSeen } from "@/lib/splash";
 import { CafeDrawer } from "./CafeDrawer";
 import { MapView } from "./MapView";
+import { Splash, SPLASH_MIN_MS } from "./Splash";
 
 type Props = {
   cafes: Cafe[];
@@ -15,26 +17,42 @@ type Props = {
   mapsApiKey?: string;
   /** Slug of the cafe whose details are open, if any: the map glides to it. */
   selectedSlug?: string | null;
+  /** Play the opening splash screen (once per visit). */
+  splash?: boolean;
   /** The cafe details panel, rendered over the map (Task 6). */
   children?: ReactNode;
 };
 
 // If the map has not settled by now, show the page anyway.
 const READY_FALLBACK_MS = 4000;
+// With reduced motion the logo is not written out, so it only needs a short look.
+const REDUCED_SPLASH_MS = 500;
 
-export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children }: Props) {
+export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, splash = true, children }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
-  // The map, nav, drawer and pins all wait for the map to be on screen, then arrive together over it.
-  const [ready, setReady] = useState(false);
+  // The splash covers the page first. The map, nav, drawer and pins wait for BOTH the splash's moment and the map
+  // being on screen, then arrive together as the splash eases out.
+  const [showSplash] = useState(() => splash && !splashSeen());
+  const [splashGone, setSplashGone] = useState(!showSplash);
+  const [splashDone, setSplashDone] = useState(!showSplash);
+  const [mapReady, setMapReady] = useState(false);
+  const ready = mapReady && splashDone;
   useEffect(() => {
-    const t = window.setTimeout(() => setReady(true), READY_FALLBACK_MS); // never leave the page hidden
+    const t = window.setTimeout(() => setMapReady(true), READY_FALLBACK_MS); // never leave the page hidden
     return () => window.clearTimeout(t);
   }, []);
+  useEffect(() => {
+    if (!showSplash) return;
+    markSplashSeen();
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const t = window.setTimeout(() => setSplashDone(true), reduced ? REDUCED_SPLASH_MS : SPLASH_MIN_MS);
+    return () => window.clearTimeout(t);
+  }, [showSplash]);
 
   const sorted = useMemo(() => sortForDisplay(cafes), [cafes]);
   const cities = useMemo(() => citiesOf(cafes), [cafes]);
@@ -55,8 +73,8 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children 
             borders={borders}
             focusSlug={selectedSlug}
             onSelect={(slug) => router.push(`/cafe/${slug}`)}
-            onError={() => { setMapFailed(true); setReady(true); }}
-            onReady={() => setReady(true)}
+            onError={() => { setMapFailed(true); setMapReady(true); }}
+            onReady={() => setMapReady(true)}
           />
         )}
       </div>
@@ -80,6 +98,7 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children 
       </div>
 
       {children}
+      {!splashGone && <Splash leaving={ready} onGone={() => setSplashGone(true)} />}
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
     </div>
   );

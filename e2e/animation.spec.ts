@@ -59,8 +59,8 @@ test.describe("arriving at the site", () => {
   test("desktop: the nav and drawer ease in and settle exactly in place", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    // they start once the map is on screen (a moment after load), all together
-    await expect.poll(() => names(page, "nav[aria-label=Main] >> xpath=..")).toBe("nav-in");
+    // they start once the splash has had its moment and the map is on screen (a moment after load), all together
+    await expect.poll(() => names(page, "nav[aria-label=Main] >> xpath=.."), { timeout: 15000 }).toBe("nav-in");
     expect(await names(page, "[data-sheet]")).toBe("drawer-in");
     await page.waitForTimeout(2000);
     const nav = (await page.locator("nav[aria-label=Main]").boundingBox())!;
@@ -71,7 +71,7 @@ test.describe("arriving at the site", () => {
   test("phone: the sheet rises, settles low, and still opens afterwards", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await expect.poll(() => names(page, "[data-sheet]")).toBe("sheet-in");
+    await expect.poll(() => names(page, "[data-sheet]"), { timeout: 15000 }).toBe("sheet-in");
     await page.waitForTimeout(2100);
     const closed = (await page.locator("[data-sheet]").boundingBox())!.y;
     expect(closed).toBeGreaterThan(844 / 2);
@@ -87,15 +87,29 @@ test.describe("arriving at the site", () => {
       const found = ["nav-in", "drawer-in", "pin-in"].map((n) => document.getAnimations().find((a) => (a as CSSAnimation).animationName === n));
       return found.every(Boolean) ? found.map((a) => a!.startTime as number) : null;
     });
-    await expect.poll(read).not.toBeNull();
+    await expect.poll(read, { timeout: 15000 }).not.toBeNull();
     const starts = (await read())!;
     expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(120);
+  });
+
+  test("the splash covers the page, writes the logo, then eases out as everything arrives", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const splash = page.locator("[data-splash]");
+    await expect(splash).toBeVisible();
+    expect(await page.locator(".splash-write").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("splash-write");
+    expect(await splash.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(3, 97, 71)");
+    await expect(page.locator("nav[aria-label=Main]")).toBeHidden(); // nothing shows through while it plays
+    await page.waitForSelector("[data-splash].splash-out", { state: "attached", timeout: 15000 }); // the fade is brief: watch for it, do not sample
+    expect(await splash.evaluate((el) => getComputedStyle(el).animationName)).toBe("splash-out");
+    await expect(splash).toHaveCount(0, { timeout: 4000 });
+    await expect(page.locator("nav[aria-label=Main]")).toBeVisible();
   });
 
   test("the placeholder map's pins ease in", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    await expect.poll(() => names(page, "[data-map] button")).toBe("pin-in");
+    await expect.poll(() => names(page, "[data-map] button"), { timeout: 15000 }).toBe("pin-in");
   });
 });
 

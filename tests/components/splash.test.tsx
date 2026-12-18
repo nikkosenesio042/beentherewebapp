@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCafe } from "../helpers";
@@ -27,17 +28,24 @@ describe("the splash screen", () => {
     const s = splash(container)!;
     expect(s).toHaveAttribute("aria-hidden", "true");
     expect(s).toHaveClass("fixed", "inset-0", "bg-brand-green");
-    const logos = s.querySelectorAll("img");
-    expect(logos.length).toBeGreaterThan(0);
-    logos.forEach((l) => expect(l).toHaveAttribute("src", "/brand/splash-logo.png"));
+    expect(s.querySelectorAll("svg").length).toBe(4);
   });
 
-  it("writes the logo on in two passes, 'been' first and 'there' after, each wiping left to right", () => {
+  it("builds the sunrise in order: the sun rises, then 'been', 'there' and the tagline are written on, each wiping left to right", () => {
     const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
-    const layers = splash(container)!.querySelectorAll(".splash-write");
-    expect(layers).toHaveLength(2);
-    expect(layers[0]).toHaveClass("splash-line-1");
-    expect(layers[1]).toHaveClass("splash-line-2");
+    const parts = [...splash(container)!.querySelectorAll("[data-splash-part]")];
+    expect(parts.map((p) => p.getAttribute("data-splash-part"))).toEqual(["sun", "been", "there", "tagline"]);
+    expect(parts[0]).toHaveClass("splash-rise");
+    parts.slice(1).forEach((p) => expect(p).toHaveClass("splash-write"));
+  });
+
+  it("draws exactly the supplied logo: every path and colour comes from the brand's SVG file", () => {
+    const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const file = readFileSync("public/brand/splash-screen.svg", "utf8");
+    const want = [...file.matchAll(/<path d="([^"]*)" fill="([^"]*)"/g)].map((m) => [m[1], m[2]]);
+    const got = [...splash(container)!.querySelectorAll("path")].map((p) => [p.getAttribute("d"), p.getAttribute("fill")]);
+    expect(want).toHaveLength(5);
+    expect(got).toEqual(want);
   });
 
   it("keeps the page hidden behind it until the logo has had its moment, even if the map is instant", () => {

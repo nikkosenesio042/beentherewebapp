@@ -134,9 +134,9 @@ body {
 }
 
 /*
- * Splash screen: 'been', 'there' and the tagline are written on by a soft edge sweeping left to right (a mask sliding
- * across each), then the orange sun rises from the horizon behind them, then the whole screen fades out into the page. With reduced motion nothing sweeps or rises:
- * the whole logo simply shows.
+ * Splash screen, two steps: the whole wordmark ('been there by nik & zel') is written on as one by a soft edge sweeping
+ * left to right (a mask sliding across it), then the orange sun rises from the horizon behind it, then the whole
+ * screen fades out into the page. With reduced motion nothing sweeps or rises: the whole logo simply shows.
  */
 .splash-write {
   -webkit-mask-image: linear-gradient(100deg, #000 38%, transparent 62%);
@@ -147,14 +147,12 @@ body {
   mask-repeat: no-repeat;
   animation: splash-write 900ms cubic-bezier(0.45, 0.05, 0.25, 1) backwards;
 }
-.splash-been { animation-delay: 150ms; animation-duration: 600ms; }
-.splash-there { animation-delay: 500ms; animation-duration: 650ms; }
-.splash-tagline { animation-delay: 1000ms; animation-duration: 400ms; }
+.splash-wordmark { animation-delay: 150ms; animation-duration: 800ms; }
 @keyframes splash-write {
   from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
   to { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
 }
-.splash-rise { animation: splash-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) 1400ms backwards; }
+.splash-rise { animation: splash-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) 950ms backwards; }
 @keyframes splash-rise {
   from { clip-path: inset(64% 0 0 0); transform: translateY(8%); }
   to { clip-path: inset(0 0 0 0); transform: translateY(0); }

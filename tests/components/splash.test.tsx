@@ -28,32 +28,34 @@ describe("the splash screen", () => {
     const s = splash(container)!;
     expect(s).toHaveAttribute("aria-hidden", "true");
     expect(s).toHaveClass("fixed", "inset-0", "bg-brand-green");
-    expect(s.querySelectorAll("svg").length).toBe(4);
+    expect(s.querySelectorAll("svg").length).toBe(2);
   });
 
-  it("writes 'been', 'there' and the tagline on first, then the sun rises behind them, all within the splash's short moment", () => {
+  it("is just two steps: the whole wordmark ('been there by nik & zel') is written on as one, then the sun rises", () => {
     const css = readFileSync("app/globals.css", "utf8");
     const ms = (rule: string, prop: string) => {
       const m = css.match(new RegExp(`\\.${rule}\\s*\\{[^}]*?${prop}:\\s*(\\d+)ms`));
       if (!m) throw new Error(`no ${prop} for .${rule}`);
       return Number(m[1]);
     };
-    const start = (r: string) => ms(r, "animation-delay");
-    expect(start("splash-been")).toBeLessThan(start("splash-there"));
-    expect(start("splash-there")).toBeLessThan(start("splash-tagline"));
-    const sunStart = Number(css.match(/\.splash-rise\s*\{\s*animation:\s*splash-rise\s+\d+ms\s+cubic-bezier\([^)]*\)\s+(\d+)ms/)![1]);
-    expect(sunStart).toBeGreaterThanOrEqual(start("splash-tagline")); // the sun comes after the words
-    const sunEnd = sunStart + Number(css.match(/\.splash-rise\s*\{\s*animation:\s*splash-rise\s+(\d+)ms/)![1]);
+    const wordStart = ms("splash-wordmark", "animation-delay");
+    const wordEnd = wordStart + ms("splash-wordmark", "animation-duration");
+    const rise = css.match(/\.splash-rise\s*\{\s*animation:\s*splash-rise\s+(\d+)ms\s+cubic-bezier\([^)]*\)\s+(\d+)ms/)!;
+    const sunStart = Number(rise[2]);
+    const sunEnd = sunStart + Number(rise[1]);
+    expect(sunStart).toBeGreaterThanOrEqual(wordEnd); // the sun comes after the words are all in
     expect(sunEnd).toBeLessThanOrEqual(SPLASH_MIN_MS); // fully risen before the fade begins
-    expect(SPLASH_MIN_MS).toBeLessThanOrEqual(2200); // and the whole thing stays brief
+    expect(SPLASH_MIN_MS).toBeLessThanOrEqual(2000); // and the whole thing stays brief
+    expect(css).not.toMatch(/\.splash-(been|there|tagline)\b/); // no per-word stepping
   });
 
-  it("stacks the sun behind the words, and the words wipe left to right", () => {
+  it("stacks the sun behind one wordmark layer that wipes left to right", () => {
     const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
     const parts = [...splash(container)!.querySelectorAll("[data-splash-part]")];
-    expect(parts.map((p) => p.getAttribute("data-splash-part"))).toEqual(["sun", "been", "there", "tagline"]);
+    expect(parts.map((p) => p.getAttribute("data-splash-part"))).toEqual(["sun", "wordmark"]);
     expect(parts[0]).toHaveClass("splash-rise");
-    parts.slice(1).forEach((p) => expect(p).toHaveClass("splash-write"));
+    expect(parts[1]).toHaveClass("splash-write");
+    expect(parts[1].querySelectorAll("path")).toHaveLength(4); // been, there, NIK & ZEL, BY
   });
 
   it("draws exactly the supplied logo: every path and colour comes from the brand's SVG file", () => {

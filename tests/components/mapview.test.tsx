@@ -22,6 +22,7 @@ vi.mock("@googlemaps/markerclusterer", () => ({
 
 import { MapView } from "@/components/landing/MapView";
 import { createPinElement } from "@/components/landing/pinElement";
+import { cameraForBounds } from "@/lib/mapCamera";
 
 class FakeMap {
   moveCamera = calls.moveCamera; getCenter = () => ({ lat: () => 14.6, lng: () => 121.1 }); getZoom = () => 11;
@@ -69,20 +70,6 @@ describe("MapView (Google)", () => {
     expect(calls.setOptions).toHaveBeenCalledWith(expect.objectContaining({ key: "test-key" }));
     expect(calls.clusterer.addMarkers).toHaveBeenCalled();
   });
-  it("starts with every pin in view (fits bounds once over all cafes)", async () => {
-    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
-    expect(calls.extend).toHaveBeenCalledTimes(3);
-    expect(calls.extend).toHaveBeenCalledWith({ lat: 14.7, lng: 121.2 });
-    expect(calls.setZoom).not.toHaveBeenCalled();
-  });
-  it("a single cafe is centred above the phone sheet instead of zooming bounds to a point", async () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: false }));
-    const one = [makeCafe({ lat: 14.58, lng: 121.04 })];
-    render(<MapView apiKey="test-key" cafes={one} borders={borders(one)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.panBy).toHaveBeenCalledWith(0, 105));
-    vi.unstubAllGlobals();
-  });
   it("keeps visitors inside the Philippines", async () => {
     render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
     await waitFor(() => expect(calls.mapOptions).toHaveLength(1));
@@ -107,13 +94,13 @@ describe("MapView (Google)", () => {
       frames();
       vi.stubGlobal("matchMedia", () => ({ matches: false }));
       const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-      await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
       rerender(<MapView apiKey="test-key" cafes={farCafe} borders={borders(farCafe)} onSelect={() => {}} onError={() => {}} />);
       await waitFor(() => expect(calls.moveCamera.mock.calls.length).toBeGreaterThan(5));
       const last = () => calls.moveCamera.mock.calls.at(-1)![0] as { center: { lat: number; lng: number }; zoom: number };
       await waitFor(() => expect(last().zoom).toBeCloseTo(15, 3));
       expect(last().center.lng).toBeGreaterThan(121.1);
-      expect(calls.fitBounds).toHaveBeenCalledTimes(1); // only the very first view uses fitBounds
+      expect(calls.fitBounds).not.toHaveBeenCalled(); // the first view is set when the map is made, never by an animated fit
       expect(calls.setCenter).not.toHaveBeenCalled();
       vi.unstubAllGlobals();
     });
@@ -121,7 +108,7 @@ describe("MapView (Google)", () => {
       frames();
       vi.stubGlobal("matchMedia", () => ({ matches: false }));
       const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-      await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
       rerender(<MapView apiKey="test-key" cafes={farCafe} borders={borders(farCafe)} onSelect={() => {}} onError={() => {}} />);
       await waitFor(() => expect(calls.moveCamera).toHaveBeenCalled());
       rerender(<MapView apiKey="test-key" cafes={cafes3.slice(1)} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
@@ -134,7 +121,7 @@ describe("MapView (Google)", () => {
     it("moves straight to the new view when the visitor prefers reduced motion", async () => {
       vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce") }));
       const { rerender } = render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
-      await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
       rerender(<MapView apiKey="test-key" cafes={farCafe} borders={borders(farCafe)} onSelect={() => {}} onError={() => {}} />);
       await waitFor(() => expect(calls.moveCamera).toHaveBeenCalledTimes(1));
       vi.unstubAllGlobals();
@@ -145,13 +132,6 @@ describe("MapView (Google)", () => {
     await waitFor(() => expect(calls.importLibrary).toHaveBeenCalled());
     expect(calls.fitBounds).not.toHaveBeenCalled();
     expect(calls.markers).toHaveLength(0);
-  });
-  it("centres on a single cafe instead of zooming the bounds to a point", async () => {
-    const one = [makeCafe({ lat: 14.58, lng: 121.04 })];
-    render(<MapView apiKey="test-key" cafes={one} borders={borders(one)} onSelect={() => {}} onError={() => {}} />);
-    await waitFor(() => expect(calls.setCenter).toHaveBeenCalledWith({ lat: 14.58, lng: 121.04 }));
-    expect(calls.setZoom).toHaveBeenCalledWith(15);
-    expect(calls.fitBounds).not.toHaveBeenCalled();
   });
   it("calls onSelect with the slug when a pin is clicked", async () => {
     const onSelect = vi.fn();
@@ -191,7 +171,7 @@ describe("MapView (Google): opening and closing a cafe", () => {
   it("keeps the one map (one billable load) and glides to the cafe, then back out to the default view", async () => {
     reduced();
     const { rerender } = render(view(null));
-    await waitFor(() => expect(calls.fitBounds).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
     calls.moveCamera.mockClear();
 
     rerender(view(cafes3[1].slug));
@@ -209,8 +189,39 @@ describe("MapView (Google): opening and closing a cafe", () => {
   it("opening straight on a cafe page starts focused on it, without a fly-in", async () => {
     reduced();
     render(view(cafes3[2].slug));
-    await waitFor(() => expect(calls.setCenter).toHaveBeenCalledWith({ lat: 14.7, lng: 121.2 }));
-    expect(calls.setZoom).toHaveBeenCalledWith(15);
+    await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
+    expect((calls.mapOptions[0] as { zoom: number }).zoom).toBe(15);
+    expect(calls.setCenter).not.toHaveBeenCalled();
     expect(calls.fitBounds).not.toHaveBeenCalled();
+  });
+});
+
+describe("MapView (Google): the first view never animates", () => {
+  it("is created already framed on every pin, so there is no pan or zoom to watch", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
+    const o = calls.mapOptions[0] as { center: { lat: number; lng: number }; zoom: number };
+    const want = cameraForBounds(cafes3.map((c) => ({ lat: c.lat, lng: c.lng })), { width: 1024, height: 768 }, { top: 90, right: 30, bottom: 300, left: 30 });
+    expect(o.center.lat).toBeCloseTo(want.center.lat, 5);
+    expect(o.center.lng).toBeCloseTo(want.center.lng, 5);
+    expect(o.zoom).toBeCloseTo(want.zoom, 5);
+    expect(calls.fitBounds).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+  it("starts a single cafe already centred, without panning", async () => {
+    const one = [makeCafe({ lat: 14.58, lng: 121.04 })];
+    render(<MapView apiKey="test-key" cafes={one} borders={borders(one)} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
+    expect((calls.mapOptions[0] as { zoom: number }).zoom).toBe(15);
+    expect(calls.panBy).not.toHaveBeenCalled();
+    expect(calls.setCenter).not.toHaveBeenCalled();
+    expect(calls.setZoom).not.toHaveBeenCalled();
+  });
+  it("starts on the open cafe when a visitor lands on its page", async () => {
+    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} focusSlug={cafes3[1].slug} onSelect={() => {}} onError={() => {}} />);
+    await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
+    expect((calls.mapOptions[0] as { zoom: number }).zoom).toBe(15);
+    expect(calls.panBy).not.toHaveBeenCalled();
   });
 });

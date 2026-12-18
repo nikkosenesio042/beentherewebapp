@@ -27,14 +27,6 @@ function fitPadding() {
   return desktop ? { top: 60, right: 60, bottom: 60, left: 480 } : { top: 90, right: 30, bottom: 300, left: 30 };
 }
 
-/** Centre on a single cafe, shifted so it sits in the visible area beside the sidebar / above the phone sheet. */
-function focusOn(m: google.maps.Map, cafe: Cafe) {
-  const pad = fitPadding();
-  m.setCenter({ lat: cafe.lat, lng: cafe.lng });
-  m.setZoom(FOCUS_ZOOM);
-  m.panBy(-(pad.left - pad.right) / 2 || 0, -(pad.top - pad.bottom) / 2 || 0);
-}
-
 /** Glide the camera to `target` (pulling back mid-flight for far moves); jump if the visitor prefers reduced motion. */
 function flyTo(m: google.maps.Map, target: Camera, size: Size, frame: { current: number | null }) {
   if (frame.current !== null) cancelAnimationFrame(frame.current);
@@ -81,17 +73,20 @@ export function GoogleMap({ cafes, borders, onSelect, onError, focusSlug = null,
           setOptions({ key: apiKey, v: "weekly" });
           configuredKey = apiKey;
         }
-        const [{ Map }, { AdvancedMarkerElement }, { LatLngBounds }] = await Promise.all([
-          importLibrary("maps"),
-          importLibrary("marker"),
-          importLibrary("core"),
-        ]);
+        const [{ Map }, { AdvancedMarkerElement }] = await Promise.all([importLibrary("maps"), importLibrary("marker")]);
         if (cancelled || !el.current) return;
         const { cafes: list, borders: b } = latest.current;
 
+        // The first view is worked out before the map exists, so it opens already framed: nothing pans or zooms on arrival.
+        const size = { width: el.current.clientWidth || window.innerWidth, height: el.current.clientHeight || window.innerHeight };
+        const open = latest.current.focusSlug ? list.find((c) => c.slug === latest.current.focusSlug) : undefined;
+        const points = (open ? [open] : list).map((c) => ({ lat: c.lat, lng: c.lng }));
+        const first = points.length > 0 ? cameraForBounds(points, size, fitPadding(), { singleZoom: FOCUS_ZOOM }) : null;
+
+        const created = !map.current;
         map.current ??= new Map(el.current, {
-          center: MANILA,
-          zoom: 11,
+          center: first?.center ?? MANILA,
+          zoom: first?.zoom ?? 11,
           mapId: process.env.NEXT_PUBLIC_GOOGLE_MAP_ID || "DEMO_MAP_ID",
           disableDefaultUI: true,
           clickableIcons: false,
@@ -122,25 +117,15 @@ export function GoogleMap({ cafes, borders, onSelect, onError, focusSlug = null,
         });
         clusterer.current.addMarkers(markers.current);
 
-        const open = latest.current.focusSlug ? list.find((c) => c.slug === latest.current.focusSlug) : undefined;
-        if (viewSet.current && latest.current.focusSlug) {
+        if (!viewSet.current && first) {
+          // The map was empty at first (no cafes yet): jump, never glide, to the first real view.
+          viewSet.current = true;
+          if (!created) m.moveCamera(first);
+        } else if (viewSet.current && latest.current.focusSlug) {
           // A cafe is open: the map stays on it while pins refresh.
-        } else if (!viewSet.current && open) {
-          // Landed straight on a cafe page: start on it (no fly-in).
-          viewSet.current = true;
-          focusOn(m, open);
-        } else if (list.length > 0 && viewSet.current) {
+        } else if (viewSet.current && list.length > 0) {
           // Later changes (search / city chips): glide, never jump.
-          const size = { width: el.current.clientWidth || window.innerWidth, height: el.current.clientHeight || window.innerHeight };
           flyTo(m, cameraForBounds(list.map((c) => ({ lat: c.lat, lng: c.lng })), size, fitPadding()), size, frame);
-        } else if (list.length === 1) {
-          viewSet.current = true;
-          focusOn(m, list[0]);
-        } else if (list.length > 1) {
-          viewSet.current = true;
-          const bounds = new LatLngBounds();
-          list.forEach((c) => bounds.extend({ lat: c.lat, lng: c.lng }));
-          m.fitBounds(bounds, fitPadding());
         }
       } catch {
         if (!cancelled) latest.current.onError();

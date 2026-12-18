@@ -1,4 +1,4 @@
-# Been There by Nik & Zel — post-launch update record (2026-12-18)
+# Been There by Nik & Zel — post-launch update record (2026-12-18, updated with the splash screen)
 
 Live site: https://beentherewebapp.vercel.app (production branch `main`). Everything below is merged into `main` and confirmed working by the owner on the live site. Earlier record: `2026-12-17-project-summary.md`. Deploy and publish steps: `docs/DEPLOY.md`.
 
@@ -29,6 +29,21 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Existing photos are unchanged (they keep the old size and the default one-hour cache). Re-uploading a cafe's photos in admin applies the new settings to them.
 - Upload guidance given to the owner: portrait photos, 1080×1920 (9:16) or 1080×1440 (3:4). The photo panel is portrait, so a 1920×1440 landscape photo has its sides cropped and most of its pixels are never shown. Do not go below about 1440px on the long edge.
 
+### 4. Splash screen (replaces the grey wait)
+- Problem: the map, nav, drawer and pins were held back until Google's map finished drawing, which showed a plain grey screen for about a second.
+- Now: a brand-green splash covers the page from the very first paint (it is drawn by the server too). Two steps: (1) the whole wordmark "been there BY NIK & ZEL" is written on as one, by a soft mask sweeping left to right; (2) the orange sun rises from the horizon behind it. Then the splash fades out (0.6s) at the same moment the map, nav, drawer and pins arrive together.
+- Timing: the splash rests at least 1.8s (`SPLASH_MIN_MS`), the whole thing stays under 3s with the fade. If the map is slow the logo simply stays until the map has settled (the 4-second safety net still shows the page, and it shows at once if the map cannot load).
+- Plays once per visit: a full page load or reload plays it; going to the Privacy page and back to the map does not (a flag on `window`, `lib/splash.ts`).
+- Reduced motion: no writing, no rise, no fade; the finished logo shows for 0.5s, then the page.
+- Screen readers: the splash is `aria-hidden`; the page stays out of the accessibility tree only until it is revealed.
+- Logo: the owner's own SVG, saved untouched as `public/brand/splash-screen.svg`. Its five paths (sun, "been", "there", "NIK & ZEL", "BY") are copied path for path into `components/landing/splashLogoPaths.ts` and drawn inline as two layers (sun, wordmark), because the layers must animate separately. A test (`tests/components/splash.test.tsx`) reads the SVG file and fails if the inline copy ever differs. An earlier version used a cropped PNG; the SVG replaced it (sharp at any size).
+- Order of the design, as the owner decided over four rounds: first the sun rose then words wrote on; then words first and sun after; finally the words appear as one and the sun after (two steps), shorter overall.
+- The placeholder map's pins now also wait for the reveal (they used to animate unseen behind the splash). Google pins already did.
+- Files: `components/landing/{Splash,splashLogoPaths,LandingShell,PlaceholderMap}`, `app/globals.css`, `lib/splash.ts`, `public/brand/splash-screen.svg`.
+- Checks: 371 unit tests, 49 browser tests (including: splash colour and animation, nothing shows through while it plays, it leaves and the nav appears, nav/drawer/pins start within 120ms of each other, reduced motion), type-check, lint, both builds.
+- A flaky browser test was fixed along the way: the "start together" test sampled a window under a second; it now watches every frame. (One commit was pushed while that test was failing; the failure was in the test, not the site, and was fixed in the next commit.)
+- Limits: the letters are filled shapes, so "writing" is a smooth sweep, not a stroke-by-stroke drawing (that would need the logo drawn as strokes in the design file). Not yet seen on the live Google map or a real phone by me; the owner will check after the deployment.
+
 ## Not done yet (ideas for later)
 - Small copies of each photo at upload (about 400px) for the list cards and map pins, which still download the full-size cover. Free, but needs a change to admin upload and a one-time re-save of existing photos (to be run by the owner only after telling them).
 - Existing photos re-uploaded for the new size and caching.
@@ -36,10 +51,10 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Reminders for the owner: check `/admin/comments` every day or two; monthly delete pending/rejected comments older than 30 days (privacy promise); revisit Google cost limits before pressing Upgrade.
 
 ## Checks at the end of this round
-360 unit tests, 48 browser tests, type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
+371 unit tests, 49 browser tests (after the splash screen; 360 and 48 before it), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
 
 ## Commits (newest last, all on `main`)
-b01edaf entrance animation · bcf3c10 slower, gentler curve · 7ae04f9 map opens already framed · a383eff carousel loading and lighter uploads · bd2d93a map, nav, drawer, pins arrive together.
+b01edaf entrance animation · bcf3c10 slower, gentler curve · 7ae04f9 map opens already framed · a383eff carousel loading and lighter uploads · bd2d93a map, nav, drawer, pins arrive together · then the splash screen commits (logo in PNG, then SVG, sequence changes, test fix), last 925aaf7.
 
 ## Working notes (unchanged rules)
 - Merge to `main` only when the owner says so; SQL and key changes are done by the owner; never put keys in chat or git.

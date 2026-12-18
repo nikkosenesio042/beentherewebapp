@@ -42,3 +42,22 @@ test.describe("reduced motion", () => {
     for (let i = 0; i < (await cards.count()); i++) await expect(cards.nth(i)).not.toHaveAttribute("data-reveal", /.*/);
   });
 });
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 520 }, reducedMotion: "no-preference" });
+  test("collapsing the drawer and opening it again keeps the place in the list", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 });
+    await page.getByRole("button", { name: "Expand cafe list" }).click();
+    const list = page.locator("[data-sheet-scroll]");
+    await expect.poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(100);
+    await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+    const before = await list.evaluate((el) => el.scrollTop);
+    await page.getByRole("button", { name: "Collapse cafe list" }).click();
+    await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0); // hidden cards: the browser reset it
+    await page.getByRole("button", { name: "Expand cafe list" }).click();
+    // (a card still easing in sits 16px low, which adds that much scroll room, so allow for it)
+    await expect.poll(() => list.evaluate((el, b) => Math.abs(el.scrollTop - b), before), { timeout: 5000 }).toBeLessThanOrEqual(16);
+    expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+  });
+});

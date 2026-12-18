@@ -6,7 +6,7 @@ import { SearchField } from "@/components/ui/SearchField";
 import { SheetHandle } from "@/components/ui/SheetHandle";
 import { useScrollReveal } from "@/components/ui/useScrollReveal";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { Cafe } from "@/lib/types";
 
 type Props = {
@@ -27,7 +27,20 @@ type Props = {
 export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQuery, expanded, onToggle, ready = true }: Props) {
   const { ref: sheetRef, reveal, motion, toggle: toggleSheet, onTransitionEnd } = useSheetDrag<HTMLElement>({ expanded, onToggle, defaultPeek: 300, peekPadding: 16 });
   const scrollRef = useRef<HTMLDivElement>(null);
-  useScrollReveal(scrollRef, cafes.map((c) => c.id).join());
+  const listKey = cafes.map((c) => c.id).join();
+  useScrollReveal(scrollRef, listKey);
+
+  // Collapsing hides every card but the first, which makes the browser reset the list to the top. Remember where the
+  // visitor had scrolled to and put it back when the list shows again (a different list starts at the top).
+  const saved = useRef({ top: 0, key: listKey, shown: reveal });
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const s = saved.current;
+    if (!el) return;
+    if (s.key !== listKey) Object.assign(s, { key: listKey, top: 0 });
+    if (reveal && !s.shown) el.scrollTop = s.top;
+    s.shown = reveal;
+  }, [reveal, listKey]);
   return (
     <section
       ref={sheetRef}
@@ -49,7 +62,7 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
             ))}
           </div>
         )}
-        <div ref={scrollRef} data-sheet-scroll className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <div ref={scrollRef} data-sheet-scroll onScroll={(e) => { if (saved.current.shown) saved.current.top = e.currentTarget.scrollTop; }} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           {totalCount === 0 && <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes yet. Check back soon!</p>}
           {totalCount > 0 && cafes.length === 0 && (
             <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes match your search.</p>

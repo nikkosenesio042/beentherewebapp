@@ -220,3 +220,38 @@ describe("the drawer can never disappear off the bottom of the screen", () => {
     expect(y()).toBe("0px");
   });
 });
+
+describe("collapsing the drawer keeps your place in the list", () => {
+  const scroller = () => document.querySelector("[data-sheet-scroll]") as HTMLElement;
+  const settle = () => fireEvent.transitionEnd(sheet());
+  const many = Array.from({ length: 6 }, (_, i) => makeCafe({ name: `Cafe ${i}`, publishedAt: `2026-06-0${6 - i}T00:00:00Z` }));
+  const open = async () => {
+    render(<LandingShell cafes={many} mapsApiKey="" splash={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Expand cafe list" }));
+    settle();
+  };
+  const scrollTo = (top: number) => { scroller().scrollTop = top; fireEvent.scroll(scroller()); };
+  // A browser resets a scroll area to the top when its cards are hidden (display: none), which collapsing does.
+  const browserResets = () => { scroller().scrollTop = 0; fireEvent.scroll(scroller()); };
+
+  it("opens back at the spot where you last scrolled", async () => {
+    await open();
+    scrollTo(300);
+    await userEvent.click(screen.getByRole("button", { name: "Collapse cafe list" }));
+    settle();
+    browserResets();
+    await userEvent.click(screen.getByRole("button", { name: "Expand cafe list" }));
+    expect(scroller().scrollTop).toBe(300);
+  });
+
+  it("starts at the top again when the list itself changed (search or city)", async () => {
+    await open();
+    scrollTo(300);
+    await userEvent.click(screen.getByRole("button", { name: "Collapse cafe list" }));
+    settle();
+    browserResets();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Cafe 1" } });
+    await userEvent.click(screen.getByRole("button", { name: "Expand cafe list" }));
+    expect(scroller().scrollTop).toBe(0);
+  });
+});

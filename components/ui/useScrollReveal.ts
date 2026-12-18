@@ -1,6 +1,6 @@
 import { useLayoutEffect, type RefObject } from "react";
 
-const FULLY_VISIBLE = 0.9; // start only once (nearly) the whole card is on screen, so the motion is seen
+const HALF_VISIBLE = 0.5; // start once half the card is on screen: enough to be seen, without leaving an empty gap below
 const STEP_MS = 60; // ripple between cards that appear together
 const INTRO_BASE_MS = 400; // the cards follow the drawer, which is already easing in
 const INTRO_STEP_MS = 90;
@@ -46,7 +46,7 @@ export function useScrollReveal(scroller: RefObject<HTMLElement | null>, key: st
           observer.unobserve(el);
         });
       },
-      { root, threshold: FULLY_VISIBLE },
+      { root, threshold: HALF_VISIBLE },
     );
     pending.forEach((el) => observer.observe(el));
     return () => observer.disconnect();

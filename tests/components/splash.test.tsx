@@ -31,7 +31,24 @@ describe("the splash screen", () => {
     expect(s.querySelectorAll("svg").length).toBe(4);
   });
 
-  it("builds the sunrise in order: the sun rises, then 'been', 'there' and the tagline are written on, each wiping left to right", () => {
+  it("writes 'been', 'there' and the tagline on first, then the sun rises behind them, all within the splash's short moment", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    const ms = (rule: string, prop: string) => {
+      const m = css.match(new RegExp(`\\.${rule}\\s*\\{[^}]*?${prop}:\\s*(\\d+)ms`));
+      if (!m) throw new Error(`no ${prop} for .${rule}`);
+      return Number(m[1]);
+    };
+    const start = (r: string) => ms(r, "animation-delay");
+    expect(start("splash-been")).toBeLessThan(start("splash-there"));
+    expect(start("splash-there")).toBeLessThan(start("splash-tagline"));
+    const sunStart = Number(css.match(/\.splash-rise\s*\{\s*animation:\s*splash-rise\s+\d+ms\s+cubic-bezier\([^)]*\)\s+(\d+)ms/)![1]);
+    expect(sunStart).toBeGreaterThanOrEqual(start("splash-tagline")); // the sun comes after the words
+    const sunEnd = sunStart + Number(css.match(/\.splash-rise\s*\{\s*animation:\s*splash-rise\s+(\d+)ms/)![1]);
+    expect(sunEnd).toBeLessThanOrEqual(SPLASH_MIN_MS); // fully risen before the fade begins
+    expect(SPLASH_MIN_MS).toBeLessThanOrEqual(2200); // and the whole thing stays brief
+  });
+
+  it("stacks the sun behind the words, and the words wipe left to right", () => {
     const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
     const parts = [...splash(container)!.querySelectorAll("[data-splash-part]")];
     expect(parts.map((p) => p.getAttribute("data-splash-part"))).toEqual(["sun", "been", "there", "tagline"]);

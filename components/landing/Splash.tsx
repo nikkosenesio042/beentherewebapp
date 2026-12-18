@@ -4,12 +4,12 @@ import { useEffect, useRef } from "react";
 import { BEEN, BY, NIK_ZEL, SUN, THERE } from "./splashLogoPaths";
 
 /** How long the logo is on screen at least, so it is written out in full and has a beat to rest. */
-export const SPLASH_MIN_MS = 2500;
+export const SPLASH_MIN_MS = 2100;
 /** If the browser never says the fade has ended, take the splash away after this long. */
 const REMOVE_AFTER_MS = 1500;
 
 /**
- * The opening screen: brand green; the sun rises, then 'been', 'there' and the tagline are written on. When `leaving` it eases out
+ * The opening screen: brand green; 'been', 'there' and the tagline are written on, then the sun rises behind them. When `leaving` it eases out
  * over the page, which is arriving at the same moment. Drawn on the server too, so it is there from the first paint.
  */
 export function Splash({ leaving, onGone }: { leaving: boolean; onGone: () => void }) {

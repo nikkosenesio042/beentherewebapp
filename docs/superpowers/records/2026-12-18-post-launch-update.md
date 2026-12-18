@@ -1,4 +1,4 @@
-# Been There by Nik & Zel — post-launch update record (2026-12-18, updated with the splash screen)
+# Been There by Nik & Zel — post-launch update record (2026-12-18, covering the later additions: splash screen, Safari bar fix, drawer fix, cafe page entrance)
 
 Live site: https://beentherewebapp.vercel.app (production branch `main`). Everything below is merged into `main` and confirmed working by the owner on the live site. Earlier record: `2026-12-17-project-summary.md`. Deploy and publish steps: `docs/DEPLOY.md`.
 
@@ -44,6 +44,25 @@ After the owner shared the site, visitors found it usable and were happy with it
 - A flaky browser test was fixed along the way: the "start together" test sampled a window under a second; it now watches every frame. (One commit was pushed while that test was failing; the failure was in the test, not the site, and was fixed in the next commit.)
 - Limits: the letters are filled shapes, so "writing" is a smooth sweep, not a stroke-by-stroke drawing (that would need the logo drawn as strokes in the design file). Not yet seen on the live Google map or a real phone by me; the owner will check after the deployment.
 
+### 5. Safari's bottom bar turned green after the splash (fixed)
+- Problem (owner's iPhone screenshot): after the splash was added, iOS Safari's bottom toolbar stayed green after the splash had gone.
+- Cause: iOS Safari colours its top and bottom bars from `position: fixed` elements at the screen edges. The splash was a fixed, full-screen green layer, so Safari picked up green and kept it.
+- Fix: the splash is now `absolute inset-0` inside the page root (which already fills the screen) instead of `fixed`. A unit test and a browser check make sure it is never fixed again. Owner confirmed the bar is white again on the live site.
+- If the bar ever stays tinted again, the fallback is an explicit white page background and white theme colour (not needed so far).
+
+### 6. Drawer could slide completely out of reach (hardened)
+- Problem (owner's report): sometimes after sliding the drawer down, it hid completely and the list could not be reopened. Not reproducible here (70 random gestures did not trigger it), and not seen on a real device by me.
+- Likely cause found: the drawer works out its collapsed resting place by measuring the first cafe card. When the list had been scrolled, the card was measured scrolled away, so the measured "peek" was tiny or even negative and the sheet rested almost (or completely) below the screen. Unit tests reproduced this (a negative measure put the sheet 1284px down on a 700px sheet).
+- Fix in `components/ui/useSheetDrag.ts`: the first card is measured as if the list were scrolled back to the top, and a collapsed sheet always keeps a minimum part showing (up to 160px: handle, search, city chips; a sheet with a smaller own peek, like the cafe details sheet at 120px, keeps its own). Four new tests, three failed before the fix.
+- If it ever happens again, ask the owner what they did just before (scrolled the list, typed in search, tapped a city chip, which phone). That would point to another cause.
+
+### 7. Cafe page entrance matches the home page
+- The cafe's name, back and directions bar now eases down from the top like the home page's top nav (`animate-nav-in`, 0 to 100% opacity, 0.9s). The details sheet on phones and the whole card on desktop ease up from the bottom like the home drawer (`max-md:animate-sheet-in` / `md:animate-drawer-in`).
+- These replace the old quicker pop and rise animations (their keyframes were removed). The dark backdrop behind a cafe still fades in quickly.
+- When someone lands straight on a cafe link, the entrance waits until the splash has gone (a small `.await-ready` rule keeps the animation paused until the page root is marked `data-ready`). Opening a cafe from the list plays it at once.
+- Reduced motion: nothing animates.
+- Files: `components/cafe/CafeDetails.tsx`, `app/globals.css`. Tests updated in `tests/components/selectAnimation.test.tsx` and `e2e/animation.spec.ts` (including a new browser test: opening from the list plays the entrance straight away).
+
 ## Not done yet (ideas for later)
 - Small copies of each photo at upload (about 400px) for the list cards and map pins, which still download the full-size cover. Free, but needs a change to admin upload and a one-time re-save of existing photos (to be run by the owner only after telling them).
 - Existing photos re-uploaded for the new size and caching.
@@ -51,10 +70,10 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Reminders for the owner: check `/admin/comments` every day or two; monthly delete pending/rejected comments older than 30 days (privacy promise); revisit Google cost limits before pressing Upgrade.
 
 ## Checks at the end of this round
-371 unit tests, 49 browser tests (after the splash screen; 360 and 48 before it), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
+377 unit tests, 50 browser tests (at the end of this round; 360 and 48 before the splash screen), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
 
 ## Commits (newest last, all on `main`)
-b01edaf entrance animation · bcf3c10 slower, gentler curve · 7ae04f9 map opens already framed · a383eff carousel loading and lighter uploads · bd2d93a map, nav, drawer, pins arrive together · then the splash screen commits (logo in PNG, then SVG, sequence changes, test fix), last 925aaf7.
+b01edaf entrance animation · bcf3c10 slower, gentler curve · 7ae04f9 map opens already framed · a383eff carousel loading and lighter uploads · bd2d93a map, nav, drawer, pins arrive together · then the splash screen commits (logo in PNG, then SVG, sequence changes, test fix), 925aaf7 · then be87577 splash no longer fixed (Safari bar), 635203c drawer can never slide out of reach, 8caaf7a cafe page entrance.
 
 ## Working notes (unchanged rules)
 - Merge to `main` only when the owner says so; SQL and key changes are done by the owner; never put keys in chat or git.

@@ -255,3 +255,44 @@ describe("collapsing the drawer keeps your place in the list", () => {
     expect(scroller().scrollTop).toBe(0);
   });
 });
+
+describe("the collapsed drawer shows the cafe where you stopped scrolling", () => {
+  const scroller = () => document.querySelector("[data-sheet-scroll]") as HTMLElement;
+  const many = Array.from({ length: 5 }, (_, i) => makeCafe({ name: `Cafe ${i}`, publishedAt: `2026-06-0${5 - i}T00:00:00Z` }));
+  const settle = () => fireEvent.transitionEnd(sheet());
+  // The one card left showing once the drawer has collapsed (the others are display: none on a phone).
+  const shown = () => screen.getAllByRole("heading", { level: 2 }).filter((h) => !h.closest("a")!.className.includes("max-md:hidden")).map((h) => h.textContent);
+  const collapseAfterScrolling = async (top: number) => {
+    render(<LandingShell cafes={many} mapsApiKey="" splash={false} />);
+    await userEvent.click(screen.getByRole("button", { name: "Expand cafe list" }));
+    settle();
+    const el = scroller();
+    Object.defineProperty(el, "scrollHeight", { configurable: true, value: 1000 });
+    Object.defineProperty(el, "clientHeight", { configurable: true, value: 400 });
+    el.scrollTop = top;
+    fireEvent.scroll(el);
+    await userEvent.click(screen.getByRole("button", { name: "Collapse cafe list" }));
+    settle();
+  };
+
+  it("stopped at the bottom: the last cafe stays showing", async () => {
+    await collapseAfterScrolling(600);
+    expect(shown()).toEqual(["Cafe 4"]);
+  });
+
+  it("stopped halfway: the cafe about halfway down stays showing", async () => {
+    await collapseAfterScrolling(300);
+    expect(shown()).toEqual(["Cafe 2"]);
+  });
+
+  it("never scrolled: the newest cafe shows, as before", async () => {
+    await collapseAfterScrolling(0);
+    expect(shown()).toEqual(["Cafe 0"]);
+  });
+
+  it("the peek is measured on that cafe so the sheet always rests with it in view", async () => {
+    await collapseAfterScrolling(600);
+    expect(document.querySelectorAll("[data-peek-end]")).toHaveLength(1);
+    expect(document.querySelector("[data-peek-end]")).toHaveTextContent("Cafe 4");
+  });
+});

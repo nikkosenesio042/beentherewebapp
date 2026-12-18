@@ -6,7 +6,7 @@ import { SearchField } from "@/components/ui/SearchField";
 import { SheetHandle } from "@/components/ui/SheetHandle";
 import { useScrollReveal } from "@/components/ui/useScrollReveal";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Cafe } from "@/lib/types";
 
 type Props = {
@@ -32,6 +32,10 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
 
   // Collapsing hides every card but the first, which makes the browser reset the list to the top. Remember where the
   // visitor had scrolled to and put it back when the list shows again (a different list starts at the top).
+  // The cafe the collapsed drawer keeps showing: the one about as far down the list as the visitor had scrolled
+  // (the newest cafe if they never scrolled, the last one if they reached the bottom).
+  const [anchor, setAnchor] = useState({ index: 0, key: listKey });
+  const anchorIndex = anchor.key === listKey ? Math.min(anchor.index, Math.max(cafes.length - 1, 0)) : 0;
   const saved = useRef({ top: 0, key: listKey, shown: reveal });
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -62,17 +66,24 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
             ))}
           </div>
         )}
-        <div ref={scrollRef} data-sheet-scroll onScroll={(e) => { if (saved.current.shown) saved.current.top = e.currentTarget.scrollTop; }} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <div ref={scrollRef} data-sheet-scroll onScroll={(e) => {
+            if (!saved.current.shown) return;
+            const el = e.currentTarget;
+            saved.current.top = el.scrollTop;
+            const room = el.scrollHeight - el.clientHeight;
+            const index = room > 0 && cafes.length > 1 ? Math.round((Math.min(el.scrollTop, room) / room) * (cafes.length - 1)) : 0;
+            setAnchor((a) => (a.index === index && a.key === listKey ? a : { index, key: listKey }));
+          }} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           {totalCount === 0 && <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes yet. Check back soon!</p>}
           {totalCount > 0 && cafes.length === 0 && (
             <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes match your search.</p>
           )}
           {cafes.map((cafe, i) => {
             const card = (
-              <CafeCard cafe={cafe} href={`/cafe/${cafe.slug}`} className={!reveal && i > 0 ? "max-md:hidden" : ""} />
+              <CafeCard cafe={cafe} href={`/cafe/${cafe.slug}`} className={!reveal && i !== anchorIndex ? "max-md:hidden" : ""} />
             );
-            // The first card marks how much of the sheet shows when collapsed.
-            return i === 0 ? <div key={cafe.id} data-peek-end>{card}</div> : <div key={cafe.id} className="contents">{card}</div>;
+            // The card the collapsed sheet keeps showing marks how much of the sheet shows when collapsed.
+            return i === anchorIndex ? <div key={cafe.id} data-peek-end>{card}</div> : <div key={cafe.id} className="contents">{card}</div>;
           })}
         </div>
       </div>

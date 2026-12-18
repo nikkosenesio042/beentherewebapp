@@ -55,6 +55,10 @@ test.describe("on a phone", () => {
     const before = await list.evaluate((el) => el.scrollTop);
     await page.getByRole("button", { name: "Collapse cafe list" }).click();
     await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBe(0); // hidden cards: the browser reset it
+    // The one card still showing is the one at the bottom of the list, where the visitor stopped, not the newest.
+    const names = await page.locator("[data-reveal-card]:visible h2").allTextContents();
+    const all = await page.locator("[data-reveal-card] h2").allTextContents();
+    expect(names).toEqual([all.at(-1)]);
     await page.getByRole("button", { name: "Expand cafe list" }).click();
     // (a card still easing in sits 16px low, which adds that much scroll room, so allow for it)
     await expect.poll(() => list.evaluate((el, b) => Math.abs(el.scrollTop - b), before), { timeout: 5000 }).toBeLessThanOrEqual(16);

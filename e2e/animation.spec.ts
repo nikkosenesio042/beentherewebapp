@@ -59,7 +59,8 @@ test.describe("arriving at the site", () => {
   test("desktop: the nav and drawer ease in and settle exactly in place", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    expect(await names(page, "nav[aria-label=Main] >> xpath=..")).toBe("nav-in");
+    // they start once the map is on screen (a moment after load), all together
+    await expect.poll(() => names(page, "nav[aria-label=Main] >> xpath=..")).toBe("nav-in");
     expect(await names(page, "[data-sheet]")).toBe("drawer-in");
     await page.waitForTimeout(2000);
     const nav = (await page.locator("nav[aria-label=Main]").boundingBox())!;
@@ -70,7 +71,7 @@ test.describe("arriving at the site", () => {
   test("phone: the sheet rises, settles low, and still opens afterwards", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    expect(await names(page, "[data-sheet]")).toBe("sheet-in");
+    await expect.poll(() => names(page, "[data-sheet]")).toBe("sheet-in");
     await page.waitForTimeout(2100);
     const closed = (await page.locator("[data-sheet]").boundingBox())!.y;
     expect(closed).toBeGreaterThan(844 / 2);
@@ -79,10 +80,22 @@ test.describe("arriving at the site", () => {
     expect((await page.locator("[data-sheet]").boundingBox())!.y).toBeLessThan(closed - 200);
   });
 
+  test("the nav, drawer and pins all start in the same moment, never one after another", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const read = () => page.evaluate(() => {
+      const found = ["nav-in", "drawer-in", "pin-in"].map((n) => document.getAnimations().find((a) => (a as CSSAnimation).animationName === n));
+      return found.every(Boolean) ? found.map((a) => a!.startTime as number) : null;
+    });
+    await expect.poll(read).not.toBeNull();
+    const starts = (await read())!;
+    expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(120);
+  });
+
   test("the placeholder map's pins ease in", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    expect(await names(page, "[data-map] button")).toBe("pin-in");
+    await expect.poll(() => names(page, "[data-map] button")).toBe("pin-in");
   });
 });
 

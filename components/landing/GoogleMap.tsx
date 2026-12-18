@@ -12,6 +12,8 @@ export type MapProps = {
   borders: Record<string, PinBorder>;
   onSelect: (slug: string) => void;
   onError: () => void;
+  /** Called once, when the map's tiles and camera have both settled: the first moment it is worth showing. */
+  onReady?: () => void;
   /** The cafe that is open (its details page is showing): the map glides to it, and back out when it closes. */
   focusSlug?: string | null;
 };
@@ -50,16 +52,17 @@ function flyTo(m: google.maps.Map, target: Camera, size: Size, frame: { current:
   frame.current = requestAnimationFrame(step);
 }
 
-export function GoogleMap({ cafes, borders, onSelect, onError, focusSlug = null, apiKey }: MapProps & { apiKey: string }) {
+export function GoogleMap({ cafes, borders, onSelect, onError, onReady, focusSlug = null, apiKey }: MapProps & { apiKey: string }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
   const clusterer = useRef<MarkerClusterer | null>(null);
   const markers = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
   const viewSet = useRef(false);
+  const ready = useRef(false);
   const frame = useRef<number | null>(null);
-  const latest = useRef({ cafes, borders, onSelect, onError, focusSlug });
+  const latest = useRef({ cafes, borders, onSelect, onError, onReady, focusSlug });
   useEffect(() => {
-    latest.current = { cafes, borders, onSelect, onError, focusSlug };
+    latest.current = { cafes, borders, onSelect, onError, onReady, focusSlug };
   });
 
   // Re-run only when the set of cafes (or the key) changes, not on every parent render.
@@ -95,6 +98,18 @@ export function GoogleMap({ cafes, borders, onSelect, onError, focusSlug = null,
           restriction: { latLngBounds: PHILIPPINES, strictBounds: true },
         });
         const m = map.current;
+        if (created) {
+          // Ready = tiles drawn AND camera still, in either order, once. Until then the page keeps the map out of sight.
+          const seen = { tiles: false, idle: false };
+          const check = () => {
+            if (seen.tiles && seen.idle && !ready.current) {
+              ready.current = true;
+              latest.current.onReady?.();
+            }
+          };
+          m.addListener("tilesloaded", () => { seen.tiles = true; check(); });
+          m.addListener("idle", () => { seen.idle = true; check(); });
+        }
 
         clusterer.current ??= new MarkerClusterer({
           map: m,

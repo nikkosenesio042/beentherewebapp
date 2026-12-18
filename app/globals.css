@@ -14,8 +14,8 @@
   --animate-sheet-rise: sheet-rise 360ms cubic-bezier(0.22, 1, 0.36, 1);
   /* Arriving at the site: the nav drops in, the drawer rises, the pins follow. A gentle ease-in-out, so the fade from 0% to 100% opacity is clearly seen rather than finishing in the first instant. */
   --animate-nav-in: nav-in 900ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
-  --animate-drawer-in: drawer-in 1100ms cubic-bezier(0.4, 0, 0.2, 1) 250ms backwards;
-  --animate-sheet-in: sheet-in 1200ms cubic-bezier(0.4, 0, 0.2, 1) 250ms backwards;
+  --animate-drawer-in: drawer-in 1100ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  --animate-sheet-in: sheet-in 1200ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
   --animate-pin-in: pin-in 800ms cubic-bezier(0.4, 0, 0.2, 1) backwards;
   @keyframes nav-in {
     from { opacity: 0; transform: translateY(-24px); }
@@ -125,7 +125,10 @@ body {
 .pin-enter {
   animation: pin-in 800ms cubic-bezier(0.4, 0, 0.2, 1) var(--pin-delay, 0ms) backwards;
   transform-origin: 50% 100%;
+  /* Held at its first frame until the map is on screen, so every part arrives in the same instant. */
+  animation-play-state: paused;
 }
+[data-ready] .pin-enter { animation-play-state: running; }
 @media (prefers-reduced-motion: reduce) {
   .pin-enter { animation: none; }
 }

@@ -5,8 +5,8 @@ export type PinBorder = "orange" | "green";
 
 export const pinBorderColor = (border: PinBorder) => (border === "orange" ? tokens.orange[500] : tokens.brandGreen);
 
-/** Pins arrive one after another, starting just after the drawer begins to rise. */
-export const pinDelayMs = (index: number) => 350 + 50 * Math.min(index, 14);
+/** Pins start with the nav and drawer, with only a slight ripple between them so they never feel late. */
+export const pinDelayMs = (index: number) => 20 * Math.min(index, 10);
 
 /** Plays the arrival animation once: the class goes when it ends, so a pin Google Maps re-adds on zoom stays still. */
 function easeIn(el: HTMLElement, index: number) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { TopNav } from "@/components/ui/TopNav";
 import { citiesOf, filterCafes, pinBorders, sortForDisplay } from "@/lib/cafes";
@@ -19,6 +19,9 @@ type Props = {
   children?: ReactNode;
 };
 
+// If the map has not settled by now, show the page anyway.
+const READY_FALLBACK_MS = 4000;
+
 export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -26,6 +29,12 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children 
   const [expanded, setExpanded] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  // The map, nav, drawer and pins all wait for the map to be on screen, then arrive together over it.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setReady(true), READY_FALLBACK_MS); // never leave the page hidden
+    return () => window.clearTimeout(t);
+  }, []);
 
   const sorted = useMemo(() => sortForDisplay(cafes), [cafes]);
   const cities = useMemo(() => citiesOf(cafes), [cafes]);
@@ -33,8 +42,8 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children 
   const visible = useMemo(() => filterCafes(sorted, { query, city }), [sorted, query, city]);
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-neutral-100">
-      <div data-map className="absolute inset-0">
+    <div data-ready={ready ? "" : undefined} className="relative h-dvh w-full overflow-hidden bg-neutral-100">
+      <div data-map className={`absolute inset-0 ${ready ? "" : "invisible"}`}>
         {mapFailed ? (
           <div role="status" className="flex size-full items-center justify-center bg-neutral-100 text-body text-neutral-500">
             Map unavailable right now
@@ -46,13 +55,14 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children 
             borders={borders}
             focusSlug={selectedSlug}
             onSelect={(slug) => router.push(`/cafe/${slug}`)}
-            onError={() => setMapFailed(true)}
+            onError={() => { setMapFailed(true); setReady(true); }}
+            onReady={() => setReady(true)}
           />
         )}
       </div>
 
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col p-3 md:w-[456px] md:gap-3 md:p-4">
-        <div className="pointer-events-auto animate-nav-in motion-reduce:animate-none">
+        <div className={`pointer-events-auto ${ready ? "animate-nav-in motion-reduce:animate-none" : "invisible"}`}>
           <TopNav onContact={() => setContactOpen(true)} />
         </div>
         <CafeDrawer
@@ -65,6 +75,7 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children 
           onQuery={setQuery}
           expanded={expanded}
           onToggle={setExpanded}
+          ready={ready}
         />
       </div>
 

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCafe } from "../helpers";
 
 const calls = vi.hoisted(() => ({
+  listeners: [] as { name: string; cb: () => void }[],
   fitBounds: vi.fn(), setCenter: vi.fn(), setZoom: vi.fn(), panBy: vi.fn(), moveCamera: vi.fn(), extend: vi.fn(),
   mapOptions: [] as Record<string, unknown>[],
   markers: [] as { content: HTMLElement; handlers: Record<string, () => void>; map: unknown }[],
@@ -26,6 +27,7 @@ import { cameraForBounds } from "@/lib/mapCamera";
 
 class FakeMap {
   moveCamera = calls.moveCamera; getCenter = () => ({ lat: () => 14.6, lng: () => 121.1 }); getZoom = () => 11;
+  addListener = (name: string, cb: () => void) => { calls.listeners.push({ name, cb }); return { remove: vi.fn() }; };
   fitBounds = calls.fitBounds; setCenter = calls.setCenter; setZoom = calls.setZoom; panBy = calls.panBy;
   constructor(_el: unknown, o: Record<string, unknown>) { calls.mapOptions.push(o); }
 }
@@ -40,6 +42,7 @@ beforeEach(() => {
   Object.values(calls).forEach((v) => typeof v === "function" && "mockClear" in v && v.mockClear());
   calls.markers.length = 0;
   calls.mapOptions.length = 0;
+  calls.listeners.length = 0;
   calls.importLibrary.mockImplementation(async (name: string) =>
     ({ maps: { Map: FakeMap }, core: { LatLngBounds: FakeBounds }, marker: { AdvancedMarkerElement: FakeMarker } })[name as "maps"]);
 });
@@ -223,5 +226,32 @@ describe("MapView (Google): the first view never animates", () => {
     await waitFor(() => expect(calls.clusterer.addMarkers).toHaveBeenCalled());
     expect((calls.mapOptions[0] as { zoom: number }).zoom).toBe(15);
     expect(calls.panBy).not.toHaveBeenCalled();
+  });
+});
+
+describe("MapView (Google): tells the page when the map has finished drawing", () => {
+  const fire = (name: string) => calls.listeners.filter((l) => l.name === name).forEach((l) => l.cb());
+  const mount = (onReady: () => void) =>
+    render(<MapView apiKey="test-key" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} onReady={onReady} />);
+  it("waits for both the tiles and the camera to settle, so the first sight of the map is final", async () => {
+    const onReady = vi.fn();
+    mount(onReady);
+    await waitFor(() => expect(calls.listeners.length).toBeGreaterThan(0));
+    fire("idle");
+    expect(onReady).not.toHaveBeenCalled();
+    fire("tilesloaded");
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+  it("says so only once, however many times the map goes idle afterwards", async () => {
+    const onReady = vi.fn();
+    mount(onReady);
+    await waitFor(() => expect(calls.listeners.length).toBeGreaterThan(0));
+    fire("tilesloaded"); fire("idle"); fire("idle"); fire("tilesloaded");
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+  it("is ready straight away for the placeholder map", () => {
+    const onReady = vi.fn();
+    render(<MapView apiKey="" cafes={cafes3} borders={borders(cafes3)} onSelect={() => {}} onError={() => {}} onReady={onReady} />);
+    expect(onReady).toHaveBeenCalledTimes(1);
   });
 });

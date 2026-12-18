@@ -57,12 +57,12 @@ describe("cafe cards ease in as they scroll into view", () => {
     expect([...observers.at(-1)!.els]).toEqual(c.slice(3)); // only the hidden ones are watched
   });
 
-  it("watches the list's own scroll area, and starts a little before a card is fully in view", () => {
+  it("watches the list's own scroll area, and waits until the card is (almost) fully in view so the motion is seen", () => {
     mount();
     const o = observers.at(-1)!;
     expect(o.opts?.root).toBe(document.querySelector("[data-sheet-scroll]"));
-    expect(o.opts?.rootMargin).toMatch(/^0px 0px \d+px 0px$/);
-    expect(Number.parseInt(o.opts!.rootMargin!.split(" ")[2])).toBeGreaterThan(0); // it animates just before it is seen
+    expect(o.opts?.threshold).toBeGreaterThanOrEqual(0.9);
+    expect(o.opts?.rootMargin ?? "0px").not.toMatch(/[1-9]\d*px/); // no early start: not before it is visible
   });
 
   it("reveals a card when it comes into view, once, and stops watching it", () => {

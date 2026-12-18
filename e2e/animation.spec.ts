@@ -6,14 +6,32 @@ const names = (page: import("@playwright/test").Page, selector: string) =>
 test.describe("opening a cafe animates in", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("desktop: the backdrop fades and the card pops up, then settles exactly in place", async ({ page }) => {
+  test("desktop: the backdrop fades, the name bar drops in and the card rises, then it settles exactly in place", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/cafe/sanfo-coffee");
     expect(await names(page, '[aria-label="Cafe details"] >> xpath=ancestor::div[contains(@class,"fixed")][1]')).toBe("fade-in");
-    expect(await names(page, '[data-reel-chips="desktop"] >> xpath=ancestor::main/..')).toBe("pop-in");
-    await page.waitForTimeout(600);
+    expect(await names(page, 'main[aria-label="Sanfo Coffee"]')).toBe("drawer-in");
+    expect(await names(page, '[aria-label="Back"] >> xpath=..')).toBe("nav-in");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 }); // they play once the splash has gone
+    await page.waitForTimeout(1500);
     const box = await page.getByRole("main", { name: "Sanfo Coffee" }).boundingBox();
     expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThan(2); // centred once settled
+  });
+
+  test("opening a cafe from the list plays the same entrance straight away (the site is already revealed)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 });
+    await page.getByRole("link", { name: /Sanfo Coffee/ }).first().click();
+    await page.waitForSelector('main[aria-label="Sanfo Coffee"]');
+    const running = await page.evaluate(() => new Promise<string[]>((resolve) => {
+      const look = () => {
+        const n = document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName);
+        if (n.includes("drawer-in") && n.includes("nav-in")) resolve(n); else requestAnimationFrame(look);
+      };
+      look();
+    }));
+    expect(running).toEqual(expect.arrayContaining(["drawer-in", "nav-in"]));
   });
 
   test("a card press gives a gentle scale while held", async ({ page }) => {
@@ -33,13 +51,15 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
   test("the details sheet rises in and ends at its collapsed place", async ({ page }) => {
     await page.goto("/cafe/sanfo-coffee");
-    expect(await names(page, '[aria-label="Cafe details"]')).toBe("sheet-rise");
-    await page.waitForTimeout(700);
+    expect(await names(page, '[aria-label="Cafe details"]')).toBe("sheet-in");
+    expect(await names(page, '[aria-label="Back"] >> xpath=..')).toBe("nav-in");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 }); // they play once the splash has gone
+    await page.waitForTimeout(1700);
     const y1 = (await page.locator('[aria-label="Cafe details"]').boundingBox())!.y;
     await page.waitForTimeout(300);
     const y2 = (await page.locator('[aria-label="Cafe details"]').boundingBox())!.y;
     expect(y2).toBe(y1); // settled, not still moving
-    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && ["fade-in", "pop-in", "sheet-rise"].includes((a as CSSAnimation).animationName)).length)).toBe(0);
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && ["fade-in", "drawer-in", "sheet-in", "nav-in"].includes((a as CSSAnimation).animationName)).length)).toBe(0);
     expect(y2).toBeGreaterThan(page.viewportSize()!.height / 2); // resting low on the screen as a collapsed sheet
   });
 });
@@ -49,7 +69,8 @@ test.describe("reduced motion", () => {
   test("no animation is played", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/cafe/sanfo-coffee");
-    expect(await names(page, '[data-reel-chips="desktop"] >> xpath=ancestor::main/..')).toBe("none");
+    expect(await names(page, 'main[aria-label="Sanfo Coffee"]')).toBe("none");
+    expect(await names(page, '[aria-label="Back"] >> xpath=..')).toBe("none");
   });
 });
 

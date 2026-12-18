@@ -34,6 +34,7 @@ describe("selecting a cafe animates in, softly, and never for reduced-motion vis
   it("gives a cafe card a gentle press", () => {
     const { container } = render(<CafeCard cafe={cafe} href="/cafe/foam" />);
     const a = container.querySelector("a")!;
-    expect(a).toHaveClass("active:scale-[0.98]", "transition-transform", "motion-reduce:transition-none");
+    expect(a).toHaveClass("active:scale-[0.98]", "motion-reduce:transition-none");
+    expect(a.className).toMatch(/transition-\[[^\]]*scale/); // the press scale still glides
   });
 });

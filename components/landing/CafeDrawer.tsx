@@ -4,7 +4,9 @@ import { CafeCard } from "@/components/ui/CafeCard";
 import { Chip } from "@/components/ui/Chip";
 import { SearchField } from "@/components/ui/SearchField";
 import { SheetHandle } from "@/components/ui/SheetHandle";
+import { useScrollReveal } from "@/components/ui/useScrollReveal";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
+import { useRef } from "react";
 import type { Cafe } from "@/lib/types";
 
 type Props = {
@@ -24,6 +26,8 @@ type Props = {
 // Bottom sheet below 768px, left sidebar panel from 768px up.
 export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQuery, expanded, onToggle, ready = true }: Props) {
   const { ref: sheetRef, reveal, motion, toggle: toggleSheet, onTransitionEnd } = useSheetDrag<HTMLElement>({ expanded, onToggle, defaultPeek: 300, peekPadding: 16 });
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useScrollReveal(scrollRef, cafes.map((c) => c.id).join());
   return (
     <section
       ref={sheetRef}
@@ -45,7 +49,7 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
             ))}
           </div>
         )}
-        <div data-sheet-scroll className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+        <div ref={scrollRef} data-sheet-scroll className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           {totalCount === 0 && <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes yet. Check back soon!</p>}
           {totalCount > 0 && cafes.length === 0 && (
             <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes match your search.</p>

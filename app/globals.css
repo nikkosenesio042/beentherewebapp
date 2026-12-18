@@ -164,3 +164,16 @@ body {
  */
 .await-ready { animation-play-state: paused; }
 [data-ready] .await-ready { animation-play-state: running; }
+
+/*
+ * Cafe cards below the fold ease in as the list scrolls (see useScrollReveal): fade 0 → 100% while rising a little.
+ * Uses the individual translate property so it never clashes with the card's press scale.
+ */
+[data-reveal="hidden"] { opacity: 0; translate: 0 16px; }
+[data-reveal="shown"] {
+  transition: opacity 450ms cubic-bezier(0.22, 1, 0.36, 1), translate 450ms cubic-bezier(0.22, 1, 0.36, 1), scale 150ms, outline-color 150ms;
+  transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { opacity: 1 !important; translate: none !important; transition: none !important; }
+}

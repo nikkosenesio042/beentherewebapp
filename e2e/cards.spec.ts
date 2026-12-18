@@ -16,13 +16,14 @@ test.describe("cafe cards on the web", () => {
     expect(await card.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe("2px");
   });
 
-  test("cards below the fold start hidden and ease in when scrolled to; cards on screen are never hidden", async ({ page }) => {
+  test("cards below the fold start hidden and ease in when scrolled to; cards on screen ease in with the page", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 420 }); // short, so the list must scroll
     await page.goto("/");
     await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 });
     const cards = page.locator("[data-reveal-card]");
     expect(await cards.count()).toBeGreaterThan(3);
-    await expect(cards.first()).not.toHaveAttribute("data-reveal", /.*/);
+    await expect(cards.first()).toHaveAttribute("data-reveal", "intro");
+    await expect.poll(() => cards.first().evaluate((el) => getComputedStyle(el).opacity), { timeout: 5000 }).toBe("1");
     const last = cards.last();
     await expect(last).toHaveAttribute("data-reveal", "hidden");
     expect(await last.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");

@@ -47,11 +47,12 @@ const intersect = (els: HTMLElement[]) =>
   });
 
 describe("cafe cards ease in as they scroll into view", () => {
-  it("leaves the cards already on screen alone and holds back the ones below the fold", () => {
+  it("eases the cards already on screen in with the page (one after another) and holds back the ones below the fold", () => {
     mount();
     const c = cards();
     expect(c).toHaveLength(6);
-    c.slice(0, 3).forEach((el) => expect(el).not.toHaveAttribute("data-reveal"));
+    c.slice(0, 3).forEach((el) => expect(el).toHaveAttribute("data-reveal", "intro"));
+    expect(c.slice(0, 3).map((el) => el.style.getPropertyValue("--reveal-delay"))).toEqual(["400ms", "490ms", "580ms"]);
     c.slice(3).forEach((el) => expect(el).toHaveAttribute("data-reveal", "hidden"));
     expect([...observers.at(-1)!.els]).toEqual(c.slice(3)); // only the hidden ones are watched
   });
@@ -110,6 +111,8 @@ describe("cafe cards ease in as they scroll into view", () => {
     expect(css).toMatch(/\[data-reveal="hidden"\]\s*\{[^}]*opacity:\s*0/);
     expect(css).toMatch(/\[data-reveal="hidden"\]\s*\{[^}]*translate:\s*0 \d+px/);
     expect(css).toMatch(/\[data-reveal="shown"\]\s*\{[^}]*transition-delay:[^;]*--reveal-delay/);
+    expect(css).toMatch(/\[data-reveal="intro"\]\s*\{[^}]*animation:[^;]*card-in[^;]*backwards/);
+    expect(css).toMatch(/\[data-ready\] \[data-reveal="intro"\]\s*\{[^}]*running/); // waits for the splash
     expect(css).toMatch(/prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\[data-reveal\]/);
   });
 });

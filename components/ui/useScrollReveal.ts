@@ -2,11 +2,13 @@ import { useLayoutEffect, type RefObject } from "react";
 
 const LEAD_PX = 60; // start easing a card in just before it scrolls into view
 const STEP_MS = 60; // ripple between cards that appear together
+const INTRO_BASE_MS = 400; // the cards follow the drawer, which is already easing in
+const INTRO_STEP_MS = 90;
 const MAX_STEPS = 5; // so a late card never waits long
 
 /**
- * Cards below the fold fade and rise into place as they scroll into view (once each). Cards already on screen are
- * left alone, and nothing is ever hidden for visitors who prefer reduced motion or whose browser can't reveal it.
+ * Cards below the fold fade and rise into place as they scroll into view (once each). Cards already on screen ease in with the page
+ * after the splash, and nothing is ever hidden for visitors who prefer reduced motion or whose browser can't reveal it.
  */
 export function useScrollReveal(scroller: RefObject<HTMLElement | null>, key: string) {
   useLayoutEffect(() => {
@@ -16,13 +18,20 @@ export function useScrollReveal(scroller: RefObject<HTMLElement | null>, key: st
 
     const view = root.getBoundingClientRect();
     const pending: HTMLElement[] = [];
+    let intro = 0;
     for (const el of root.querySelectorAll<HTMLElement>("[data-reveal-card]")) {
-      if (el.dataset.reveal === "shown") continue;
-      if (el.dataset.reveal !== "hidden") {
-        const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.top < view.bottom && r.bottom > view.top) continue; // already seen: leave it
-        el.dataset.reveal = "hidden";
+      if (el.dataset.reveal) {
+        if (el.dataset.reveal === "hidden") pending.push(el);
+        continue;
       }
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.top < view.bottom && r.bottom > view.top) {
+        // On screen at the start: ease in with the rest of the page once the splash is gone, one after another.
+        el.style.setProperty("--reveal-delay", `${INTRO_BASE_MS + Math.min(intro++, MAX_STEPS) * INTRO_STEP_MS}ms`);
+        el.dataset.reveal = "intro";
+        continue;
+      }
+      el.dataset.reveal = "hidden";
       pending.push(el);
     }
     if (pending.length === 0) return;

@@ -5,8 +5,21 @@ export type PinBorder = "orange" | "green";
 
 export const pinBorderColor = (border: PinBorder) => (border === "orange" ? tokens.orange[500] : tokens.brandGreen);
 
-/** The DOM element Google Maps shows for a cafe: cover thumbnail with a decorative colored border. */
-export function createPinElement(cafe: Cafe, border: PinBorder): HTMLElement {
+/** Pins arrive one after another, starting just after the drawer begins to rise. */
+export const pinDelayMs = (index: number) => 180 + 30 * Math.min(index, 18);
+
+/** Plays the arrival animation once: the class goes when it ends, so a pin Google Maps re-adds on zoom stays still. */
+function easeIn(el: HTMLElement, index: number) {
+  el.classList.add("pin-enter");
+  el.style.setProperty("--pin-delay", `${pinDelayMs(index)}ms`);
+  el.addEventListener("animationend", () => el.classList.remove("pin-enter"), { once: true });
+}
+
+/**
+ * The DOM element Google Maps shows for a cafe: cover thumbnail with a decorative colored border.
+ * Pass `enter` (the pin's position in the list) for the first pins a visitor sees, to ease them in.
+ */
+export function createPinElement(cafe: Cafe, border: PinBorder, opts: { enter?: number } = {}): HTMLElement {
   const el = document.createElement("div");
   Object.assign(el.style, {
     width: "42px", height: "56px", borderRadius: "12px", overflow: "hidden", background: "#fff",
@@ -18,6 +31,7 @@ export function createPinElement(cafe: Cafe, border: PinBorder): HTMLElement {
   img.alt = cafe.name;
   Object.assign(img.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" });
   el.appendChild(img);
+  if (opts.enter !== undefined) easeIn(el, opts.enter);
   return el;
 }
 

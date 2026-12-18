@@ -12,6 +12,23 @@
   --animate-fade-in: fade-in 220ms ease-out;
   --animate-pop-in: pop-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-sheet-rise: sheet-rise 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* Arriving at the site: the nav drops in, the drawer rises, the pins follow. Decelerating curves, so each settles softly. */
+  --animate-nav-in: nav-in 560ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-drawer-in: drawer-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+  --animate-sheet-in: sheet-in 760ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+  --animate-pin-in: pin-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  @keyframes nav-in {
+    from { opacity: 0; transform: translateY(-28px); }
+  }
+  @keyframes drawer-in {
+    from { opacity: 0; transform: translateY(48px); }
+  }
+  @keyframes sheet-in {
+    from { opacity: 0; transform: translateY(100%); }
+  }
+  @keyframes pin-in {
+    from { opacity: 0; transform: translateY(-10px) scale(0.8); }
+  }
   @keyframes fade-in {
     from { opacity: 0; }
   }
@@ -102,4 +119,13 @@ body {
   background: #ffffff;
   color: var(--color-neutral-800);
   font-family: var(--font-sans);
+}
+
+/* Google Maps pins are plain DOM elements made in script, so their entrance lives here, not in a Tailwind class. */
+.pin-enter {
+  animation: pin-in 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--pin-delay, 0ms) backwards;
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-enter { animation: none; }
 }

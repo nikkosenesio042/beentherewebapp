@@ -52,7 +52,7 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, children 
       </div>
 
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col p-3 md:w-[456px] md:gap-3 md:p-4">
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto animate-nav-in motion-reduce:animate-none">
           <TopNav onContact={() => setContactOpen(true)} />
         </div>
         <CafeDrawer

@@ -28,7 +28,7 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
       data-sheet
       onTransitionEnd={onTransitionEnd}
       aria-label="Cafes"
-      className={`pointer-events-auto flex flex-col bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.16)] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[80px] max-md:translate-y-[var(--sheet-y,calc(100%-300px))] max-md:rounded-t-3xl max-md:will-change-transform md:min-h-0 md:flex-1 md:rounded-3xl md:shadow-[0_2px_16px_rgba(0,0,0,0.16)] ${motion}`}
+      className={`pointer-events-auto flex flex-col bg-white shadow-[0_-4px_24px_rgba(0,0,0,0.16)] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-[80px] max-md:translate-y-[var(--sheet-y,calc(100%-300px))] max-md:rounded-t-3xl max-md:will-change-transform md:min-h-0 md:flex-1 md:rounded-3xl md:shadow-[0_2px_16px_rgba(0,0,0,0.16)] max-md:animate-sheet-in md:animate-drawer-in max-md:motion-reduce:animate-none md:motion-reduce:animate-none ${motion}`}
     >
       <SheetHandle expanded={expanded} onToggle={toggleSheet} expandLabel="Expand cafe list" collapseLabel="Collapse cafe list" />
 

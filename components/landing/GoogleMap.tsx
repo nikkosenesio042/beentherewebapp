@@ -109,10 +109,11 @@ export function GoogleMap({ cafes, borders, onSelect, onError, focusSlug = null,
           },
         });
         clusterer.current.clearMarkers();
-        markers.current = list.map((c) => {
+        const entering = !viewSet.current; // only the first set of pins eases in; later search/city refreshes stay still
+        markers.current = list.map((c, i) => {
           const marker = new AdvancedMarkerElement({
             position: { lat: c.lat, lng: c.lng },
-            content: createPinElement(c, b[c.id] ?? "orange"),
+            content: createPinElement(c, b[c.id] ?? "orange", entering ? { enter: i } : {}),
             title: c.name,
             gmpClickable: true,
           });

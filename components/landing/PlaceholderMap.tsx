@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { projectPins } from "@/lib/geo";
-import { pinBorderColor } from "./pinElement";
+import { pinBorderColor, pinDelayMs } from "./pinElement";
 import type { MapProps } from "./GoogleMap";
 
 // Phase A stand-in for Google Maps (no API key yet): a quiet map-like backdrop with the real pins.
@@ -41,7 +41,7 @@ export function PlaceholderMap({
       </svg>
       {/* Pins live in the area not covered by the drawer/sidebar, like the real map's fit padding. */}
       <div className="absolute inset-x-0 bottom-[300px] top-[88px] md:inset-y-0 md:left-[456px] md:right-0 md:top-0 md:bottom-0">
-        {cafes.map((c) => (
+        {cafes.map((c, i) => (
           <button
             key={c.id}
             type="button"
@@ -50,9 +50,10 @@ export function PlaceholderMap({
             style={{
               left: `${pos[c.id].x}%`,
               top: `${pos[c.id].y}%`,
+              animationDelay: `${pinDelayMs(i)}ms`,
               borderColor: pinBorderColor(borders[c.id] ?? "orange"),
             }}
-            className="absolute h-14 w-[42px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-[3px] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
+            className="absolute h-14 w-[42px] animate-pin-in motion-reduce:animate-none -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border-[3px] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.3)]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

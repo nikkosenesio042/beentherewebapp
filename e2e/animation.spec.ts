@@ -107,6 +107,7 @@ test.describe("arriving at the site", () => {
     await expect(splash).toBeVisible();
     expect(await page.locator(".splash-write").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("splash-write");
     expect(await splash.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(3, 97, 71)");
+    expect(await splash.evaluate((el) => getComputedStyle(el).position)).toBe("absolute"); // fixed would tint Safari's toolbars green
     await expect(page.locator("nav[aria-label=Main]")).toBeHidden(); // nothing shows through while it plays
     await page.waitForSelector("[data-splash].splash-out", { state: "attached", timeout: 15000 }); // the fade is brief: watch for it, do not sample
     expect(await splash.evaluate((el) => getComputedStyle(el).animationName)).toBe("splash-out");

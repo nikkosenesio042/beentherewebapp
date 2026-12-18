@@ -36,7 +36,7 @@ export function Splash({ leaving, onGone }: { leaving: boolean; onGone: () => vo
       ref={box}
       data-splash
       aria-hidden="true"
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-brand-green ${leaving ? "splash-out pointer-events-none" : ""}`}
+      className={`absolute inset-0 z-[100] flex items-center justify-center bg-brand-green ${leaving ? "splash-out pointer-events-none" : ""}`}
     >
       <div className="relative aspect-[161/158] w-[168px] md:w-[200px]">
         <Part name="sun" className="splash-rise" paths={[SUN]} />

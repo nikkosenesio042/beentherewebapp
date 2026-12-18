@@ -27,7 +27,10 @@ describe("the splash screen", () => {
     const { container } = render(<LandingShell cafes={cafes} mapsApiKey="" />);
     const s = splash(container)!;
     expect(s).toHaveAttribute("aria-hidden", "true");
-    expect(s).toHaveClass("fixed", "inset-0", "bg-brand-green");
+    expect(s).toHaveClass("absolute", "inset-0", "bg-brand-green");
+    // Never position:fixed. iOS Safari tints its top and bottom bars from fixed elements at the screen edges, and a
+    // fixed green splash left the bottom bar green even after the splash had gone.
+    expect(s).not.toHaveClass("fixed");
     expect(s.querySelectorAll("svg").length).toBe(2);
   });
 

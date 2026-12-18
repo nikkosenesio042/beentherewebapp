@@ -9,19 +9,25 @@ const arrow =
 
 export function PhotoCarousel({ images, cafeName }: { images: CafeImage[]; cafeName: string }) {
   const [index, setIndex] = useState(0);
+  // The furthest photo reached: it and the one after it load right away, so the next swipe is already waiting.
+  const [reached, setReached] = useState(0);
+  const show = (i: number) => {
+    setIndex(i);
+    setReached((r) => Math.max(r, i));
+  };
   const scroller = useRef<HTMLDivElement>(null);
   const total = images.length;
 
   function goTo(i: number) {
     const next = Math.min(total - 1, Math.max(0, i));
-    setIndex(next);
+    show(next);
     const el = scroller.current;
     el?.scrollTo?.({ left: next * el.clientWidth, behavior: "smooth" });
   }
 
   function onScroll() {
     const el = scroller.current;
-    if (el && el.clientWidth > 0) setIndex(Math.round(el.scrollLeft / el.clientWidth));
+    if (el && el.clientWidth > 0) show(Math.round(el.scrollLeft / el.clientWidth));
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -56,8 +62,10 @@ export function PhotoCarousel({ images, cafeName }: { images: CafeImage[]; cafeN
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${total}`}
-            className="size-full shrink-0 snap-center"
+            className="relative size-full shrink-0 snap-center"
           >
+            {/* A quiet shimmer shows until the photo paints over it. */}
+            <div data-photo-placeholder aria-hidden="true" className="absolute inset-0 bg-neutral-800 motion-safe:animate-pulse" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={image.url}
@@ -65,7 +73,10 @@ export function PhotoCarousel({ images, cafeName }: { images: CafeImage[]; cafeN
               width={image.width}
               height={image.height}
               draggable={false}
-              className="size-full object-cover"
+              loading={i <= reached + 1 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "low"}
+              decoding={i === 0 ? "sync" : "async"}
+              className="relative size-full object-cover"
             />
           </div>
         ))}

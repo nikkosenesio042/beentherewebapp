@@ -1,7 +1,7 @@
-import { targetSize } from "./images";
+import { targetSize, UPLOAD_MAX_EDGE, UPLOAD_QUALITY } from "./images";
 
-/** Shrinks a photo in the browser (long edge ≤ maxEdge) and re-encodes it as WebP before upload. */
-export async function resizeToWebp(file: File, maxEdge = 1600, quality = 0.8): Promise<{ blob: Blob; width: number; height: number }> {
+/** Shrinks a photo in the browser (long edge ≤ 1440px) and re-encodes it as WebP before upload. */
+export async function resizeToWebp(file: File, maxEdge = UPLOAD_MAX_EDGE, quality = UPLOAD_QUALITY): Promise<{ blob: Blob; width: number; height: number }> {
   const bitmap = await createImageBitmap(file);
   try {
     const { width, height } = targetSize(bitmap.width, bitmap.height, maxEdge);

@@ -6,9 +6,9 @@ describe("targetSize", () => {
     expect(targetSize(800, 1200)).toEqual({ width: 800, height: 1200 });
     expect(targetSize(1000, 500)).toEqual({ width: 1000, height: 500 });
   });
-  it("scales the long edge down to 1600 keeping ratio", () => {
-    expect(targetSize(3000, 4000)).toEqual({ width: 1200, height: 1600 });
-    expect(targetSize(4000, 3000)).toEqual({ width: 1600, height: 1200 });
+  it("scales the long edge down to 1440 keeping ratio", () => {
+    expect(targetSize(3000, 4000)).toEqual({ width: 1080, height: 1440 });
+    expect(targetSize(4000, 3000)).toEqual({ width: 1440, height: 1080 });
   });
   it("accepts a custom max edge", () => {
     expect(targetSize(2000, 1000, 1000)).toEqual({ width: 1000, height: 500 });

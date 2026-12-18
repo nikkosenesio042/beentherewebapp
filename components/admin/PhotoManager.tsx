@@ -5,7 +5,7 @@ import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useS
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
 import { MAX_PHOTOS } from "@/lib/cafeInput";
-import { reorder } from "@/lib/images";
+import { PHOTO_CACHE_SECONDS, reorder } from "@/lib/images";
 import { resizeToWebp } from "@/lib/images-browser";
 import { publicImageUrl } from "@/lib/mappers";
 import { createBrowserClient } from "@/lib/supabase/browser";
@@ -53,7 +53,7 @@ export function PhotoManager({ photos, coverIndex, onChange }: Props) {
       for (const file of Array.from(files).slice(0, room)) {
         const { blob, width, height } = await resizeToWebp(file);
         const path = `${crypto.randomUUID()}.webp`;
-        const { error: upErr } = await supabase.storage.from("cafe-images").upload(path, blob, { contentType: "image/webp", upsert: false });
+        const { error: upErr } = await supabase.storage.from("cafe-images").upload(path, blob, { contentType: "image/webp", upsert: false, cacheControl: PHOTO_CACHE_SECONDS });
         if (upErr) throw new Error("Upload failed. Check you are signed in and try again.");
         added.push({ path, width, height });
       }

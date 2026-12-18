@@ -186,3 +186,22 @@ test.describe("on a desktop", () => {
     expect(dir!.x + dir!.width).toBeCloseTo(m!.x + m!.width, 0);
   });
 });
+
+test.describe("stress: opening, going back and opening again quickly", () => {
+  test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+  test("never reloads the site (which would replay the splash screen)", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 });
+    await page.evaluate(() => { (window as unknown as { __sameLoad: boolean }).__sameLoad = true; }); // lost if the page reloads
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("link", { name: /Sanfo Coffee/ }).first().click();
+      await page.getByRole("button", { name: "Back" }).click({ timeout: 10000 });
+      await page.waitForTimeout(250); // tap the card again well inside the 1.5 second window
+    }
+    await page.getByRole("link", { name: /Sanfo Coffee/ }).first().click();
+    await page.waitForTimeout(2600); // longer than the frozen-page safety net
+    expect(await page.evaluate(() => (window as unknown as { __sameLoad?: boolean }).__sameLoad)).toBe(true);
+    await expect(page.locator("[data-splash]")).toHaveCount(0);
+    await expect(page.getByRole("main", { name: "Sanfo Coffee" })).toBeVisible();
+  });
+});

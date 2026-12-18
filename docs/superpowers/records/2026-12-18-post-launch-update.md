@@ -63,6 +63,12 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Reduced motion: nothing animates.
 - Files: `components/cafe/CafeDetails.tsx`, `app/globals.css`. Tests updated in `tests/components/selectAnimation.test.tsx` and `e2e/animation.spec.ts` (including a new browser test: opening from the list plays the entrance straight away).
 
+### 8. Opening a cafe again right after Back reloaded the site and replayed the splash (fixed)
+- Problem (owner's stress-test recording): tapping Back and then quickly opening a cafe card again sometimes restarted the page and showed the splash screen.
+- Cause: the Back button's safety net for Safari's frozen page (`goBack` in `components/cafe/CafeDetails.tsx`) started a 1.5 second timer that did a full page load of the map if the visitor was "still not on the map". When Back had worked and the visitor opened a cafe again within 1.5 seconds, the old timer fired anyway, saw a cafe page, and reloaded the whole site (a full load plays the splash).
+- Fix: the timer is cancelled when the cafe page goes away, and it only acts if the visitor is still on the very same cafe page they pressed Back on. The frozen-page recovery still works (nothing moved, so the timer fires as before).
+- Tests: two unit tests that failed before the fix (Back worked then a cafe opened again; the visitor moved to another page) and a browser stress test (open, Back and open again four times at 250ms gaps, then wait past the safety net: the page must be the same load, with no splash). The browser test failed against the old code.
+
 ## Not done yet (ideas for later)
 - Small copies of each photo at upload (about 400px) for the list cards and map pins, which still download the full-size cover. Free, but needs a change to admin upload and a one-time re-save of existing photos (to be run by the owner only after telling them).
 - Existing photos re-uploaded for the new size and caching.
@@ -70,7 +76,7 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Reminders for the owner: check `/admin/comments` every day or two; monthly delete pending/rejected comments older than 30 days (privacy promise); revisit Google cost limits before pressing Upgrade.
 
 ## Checks at the end of this round
-377 unit tests, 50 browser tests (at the end of this round; 360 and 48 before the splash screen), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
+379 unit tests, 51 browser tests (at the end of this round; 360 and 48 before the splash screen), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
 
 ## Commits (newest last, all on `main`)
 b01edaf entrance animation · bcf3c10 slower, gentler curve · 7ae04f9 map opens already framed · a383eff carousel loading and lighter uploads · bd2d93a map, nav, drawer, pins arrive together · then the splash screen commits (logo in PNG, then SVG, sequence changes, test fix), 925aaf7 · then be87577 splash no longer fixed (Safari bar), 635203c drawer can never slide out of reach, 8caaf7a cafe page entrance.

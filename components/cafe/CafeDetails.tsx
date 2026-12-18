@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ReelChips } from "./ReelChips";
@@ -52,12 +52,23 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
 
   // Always return to the map. "Back" in browser history can point somewhere else entirely (for example Google Maps
   // after tapping Get directions), which made this button seem to do nothing.
+  const fallback = useRef<number | null>(null);
+  const cancelFallback = () => {
+    if (fallback.current !== null) window.clearTimeout(fallback.current);
+    fallback.current = null;
+  };
+  useEffect(() => cancelFallback, []); // leaving this page (the Back worked) cancels it: it must never fire for a later page
+
   function goBack() {
+    const from = window.location.pathname;
     router.push("/");
     // If the page was frozen (Safari after the Google Maps app) the in-page navigation can silently do nothing.
-    // Shortly after, if we are still on this cafe, load the map as a normal page.
-    window.setTimeout(() => {
-      if (window.location.pathname !== "/") hardNavigate("/");
+    // Shortly after, if we are STILL on this very cafe page, load the map as a normal page. If the visitor has moved on
+    // (Back worked and they opened a cafe again, or went elsewhere) leave them be: a reload would replay the splash.
+    cancelFallback();
+    fallback.current = window.setTimeout(() => {
+      fallback.current = null;
+      if (window.location.pathname === from) hardNavigate("/");
     }, 1500);
   }
 

@@ -185,6 +185,22 @@ describe("Back button fallback", () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(hard.go).toHaveBeenCalledWith("/");
   });
+  it("does not reload the site when the visitor tapped Back and then opened a cafe again straight away (it replayed the splash)", async () => {
+    nav.push.mockImplementationOnce(() => window.history.pushState({}, "", "/")); // Back worked: we are on the map
+    const { unmount } = render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await userEvent.click(screen.getByRole("button", { name: "Back" }));
+    unmount(); // the cafe page went away
+    window.history.pushState({}, "", "/cafe/sanfo-coffee"); // and a cafe card was tapped within a second or two
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(hard.go).not.toHaveBeenCalled();
+  });
+  it("does not force a reload if the visitor has meanwhile gone to a different page", async () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);
+    await userEvent.click(screen.getByRole("button", { name: "Back" })); // the in-page navigation is slow...
+    window.history.pushState({}, "", "/cafe/another-cafe"); // ...and meanwhile another page opens
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(hard.go).not.toHaveBeenCalled();
+  });
   it("does not force anything when the in-page navigation worked", async () => {
     nav.push.mockImplementationOnce(() => window.history.pushState({}, "", "/"));
     render(<CafeDetails cafe={cafe} comments={[]} glimpse={glimpse} />);

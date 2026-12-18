@@ -80,6 +80,12 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Follow-up: cards start easing in at half visible (not fully, which left an empty gap below). Collapsing the phone drawer used to send the list back to the first cafe, because collapsing hides every card but the first and the browser resets a hidden list to the top. `CafeDrawer` now remembers the scroll position while the list is shown and restores it when the drawer opens again; searching or changing city starts at the top. Tests: 2 unit (sheet.test.tsx) and 1 phone browser test.
 - Second follow-up (owner's phone recording): after scrolling to the end of the list and collapsing the drawer, the one card left showing was the newest (Sanfo Kafe), but it should be the card where the visitor stopped (Tiger Coffee House). `CafeDrawer` now keeps the card at the matching spot in the list: newest if never scrolled, the last if at the bottom, about halfway if halfway (card number = scroll progress x last index). That card also marks the collapsed height. Tests: 4 unit tests (bottom, halfway, never scrolled, peek measured on that card) and the phone browser test checks the last card is the one showing.
 
+### Closing check (owner approved all updates)
+- Owner confirmed the card animation, hover outline, scroll position and collapsed-card behaviour are all good.
+- Final test pass on `main`: 394 unit tests, 55 browser tests (run twice, both green), type-check, lint, and both builds clean.
+- Extra exploratory phone-size run (not kept as a test): six rapid expand/collapse taps never lost the drawer; scrolling to the bottom, back to halfway, then collapsing left exactly one card showing and the sheet on screen; picking a city reset the list to the top and collapsing again still showed one card; no console errors.
+- No bugs found. Not checked by me: the real Google map and iPhone feel on the live site (owner confirms).
+
 ## Not done yet (ideas for later)
 - Small copies of each photo at upload (about 400px) for the list cards and map pins, which still download the full-size cover. Free, but needs a change to admin upload and a one-time re-save of existing photos (to be run by the owner only after telling them).
 - Existing photos re-uploaded for the new size and caching.

@@ -69,6 +69,15 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Fix: the timer is cancelled when the cafe page goes away, and it only acts if the visitor is still on the very same cafe page they pressed Back on. The frozen-page recovery still works (nothing moved, so the timer fires as before).
 - Tests: two unit tests that failed before the fix (Back worked then a cafe opened again; the visitor moved to another page) and a browser stress test (open, Back and open again four times at 250ms gaps, then wait past the safety net: the page must be the same load, with no splash). The browser test failed against the old code.
 
+### 9. Cafe cards ease in, and an orange outline on hover (web)
+- Request (owner's recording): cards should animate before the visitor sees them as the list scrolls, and show an orange outline when hovered on the web. Then: the cards already on screen at the start should animate too, with the other parts after the splash.
+- Scroll reveal (`components/ui/useScrollReveal.ts`, rules at the end of `app/globals.css`): a card below the fold starts at 0% opacity, 16px lower, and eases to 100% while rising (450ms) as it comes to within 60px of the list's edge. Cards that appear together ripple 60ms apart (at most 5 steps). Each card animates once only.
+- Cards on screen at the start (`data-reveal="intro"`) wait for the splash and map (`[data-ready]`, same idea as the cafe page), then fade and rise (600ms), 90ms apart, starting 400ms after the drawer begins so they follow it in.
+- Reduced motion: no animation and every card visible. Browsers without `IntersectionObserver`: nothing is ever hidden. The press shrink on a card is unchanged (the reveal uses the separate `translate` property).
+- Hover (`components/ui/CafeCard.tsx`): a 2px outline drawn inside the card (so the scrolling list cannot clip it), transparent until hovered or keyboard-focused, then orange 500, fading in over 150ms. Touch screens get no hover (Tailwind only applies `hover:` on devices that hover).
+- Colour decision: the owner wrote `#FF6D24`, but the design system's Orange 500 is `#FF6000` (Colors.pdf and `tests/tokens.test.ts`; `#FF6D24` is only the sun in the splash SVG). The token was used so the card matches the Contact button. Changing it is one class in `CafeCard`.
+- Tests: `tests/components/cardReveal.test.tsx` (9 unit tests: on-screen cards get intro delays, below-fold cards hidden and watched with the list as root, reveal once, ripple, reduced motion, no observer support, cleanup, stylesheet rules, hover classes) and `e2e/cards.spec.ts` (hover computes to `rgb(255, 96, 0)`; scrolling reveals the last card; reduced motion shows all).
+
 ## Not done yet (ideas for later)
 - Small copies of each photo at upload (about 400px) for the list cards and map pins, which still download the full-size cover. Free, but needs a change to admin upload and a one-time re-save of existing photos (to be run by the owner only after telling them).
 - Existing photos re-uploaded for the new size and caching.
@@ -76,10 +85,10 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Reminders for the owner: check `/admin/comments` every day or two; monthly delete pending/rejected comments older than 30 days (privacy promise); revisit Google cost limits before pressing Upgrade.
 
 ## Checks at the end of this round
-379 unit tests, 51 browser tests (at the end of this round; 360 and 48 before the splash screen), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
+388 unit tests, 54 browser tests (at the end of this round; 360 and 48 before the splash screen), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
 
 ## Commits (newest last, all on `main`)
-b01edaf entrance animation · bcf3c10 slower, gentler curve · 7ae04f9 map opens already framed · a383eff carousel loading and lighter uploads · bd2d93a map, nav, drawer, pins arrive together · then the splash screen commits (logo in PNG, then SVG, sequence changes, test fix), 925aaf7 · then be87577 splash no longer fixed (Safari bar), 635203c drawer can never slide out of reach, 8caaf7a cafe page entrance.
+b01edaf entrance animation · bcf3c10 slower, gentler curve · 7ae04f9 map opens already framed · a383eff carousel loading and lighter uploads · bd2d93a map, nav, drawer, pins arrive together · then the splash screen commits (logo in PNG, then SVG, sequence changes, test fix), 925aaf7 · then be87577 splash no longer fixed (Safari bar), 635203c drawer can never slide out of reach, 8caaf7a cafe page entrance, 4a0690b Back-then-reopen fix, 49cbaf0 and 028d311 card scroll reveal, on-screen cards intro and orange hover outline.
 
 ## Working notes (unchanged rules)
 - Merge to `main` only when the owner says so; SQL and key changes are done by the owner; never put keys in chat or git.

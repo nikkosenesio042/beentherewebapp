@@ -8,6 +8,7 @@ const SLOP = 6; // px before a touch counts as a drag (so taps still open cafes)
 const FLICK = 0.5; // px per ms: a quick flick goes its way even if it did not travel far
 const FLICK_WINDOW = 100; // ms of recent movement used to judge speed
 const MIN_PEEK = 160; // most px of a sheet that always stay showing when collapsed (a sheet whose own peek is smaller keeps that), so it can never slide out of reach
+const OPEN_DISTANCE = 100; // px a sheet must be pulled (at most; a quarter of its travel if that is shorter) to open or close, however slowly
 const SETTLE_MS = 450; // safety net if no transitionend arrives (e.g. reduced motion)
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -95,7 +96,7 @@ export function useSheetDrag<T extends HTMLElement>({ expanded, onToggle, defaul
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    type Gesture = { y0: number; startY: number; drag: boolean | null; scrolledDown: boolean; samples: { y: number; t: number }[]; pos: number };
+    type Gesture = { open: boolean; y0: number; startY: number; drag: boolean | null; scrolledDown: boolean; samples: { y: number; t: number }[]; pos: number };
     let g: Gesture | null = null;
 
     const start = (e: TouchEvent) => {
@@ -107,7 +108,7 @@ export function useSheetDrag<T extends HTMLElement>({ expanded, onToggle, defaul
       const y0 = e.touches[0].clientY;
       const t = performance.now();
       const startY = live.current.expanded ? 0 : collapsedY();
-      g = { y0, startY, drag: null, scrolledDown: !!scroller && scroller.scrollTop > 0, samples: [{ y: y0, t }], pos: startY };
+      g = { open: live.current.expanded, y0, startY, drag: null, scrolledDown: !!scroller && scroller.scrollTop > 0, samples: [{ y: y0, t }], pos: startY };
     };
 
     const move = (e: TouchEvent) => {
@@ -116,7 +117,8 @@ export function useSheetDrag<T extends HTMLElement>({ expanded, onToggle, defaul
       const dy = cy - g.y0;
       if (g.drag === null) {
         if (Math.abs(dy) < SLOP) return;
-        g.drag = live.current.expanded ? dy > 0 && !g.scrolledDown : true;
+        // Open: only a pull down from the top of the list closes it. Collapsed: only a pull up opens it; a pull further down has nowhere to go, so it is left alone.
+        g.drag = live.current.expanded ? dy > 0 && !g.scrolledDown : dy < 0;
         if (g.drag) {
           if (timer.current) clearTimeout(timer.current);
           changePhase("drag");
@@ -140,7 +142,9 @@ export function useSheetDrag<T extends HTMLElement>({ expanded, onToggle, defaul
       const last = done.samples[done.samples.length - 1];
       const v = (last.y - first.y) / Math.max(last.t - first.t, 1); // px/ms over the last moments, negative = up
       const flicked = Math.abs(v) > FLICK && Math.abs(done.pos - done.startY) > 10;
-      toggle(flicked ? v < 0 : done.pos < max / 2);
+      const moved = done.pos - done.startY; // negative = up
+      const need = Math.min(max / 4, OPEN_DISTANCE);
+      toggle(flicked ? v < 0 : done.open ? moved < need : -moved >= need);
     };
 
     el.addEventListener("touchstart", start, { passive: true });

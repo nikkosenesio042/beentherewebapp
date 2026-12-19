@@ -86,6 +86,13 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Extra exploratory phone-size run (not kept as a test): six rapid expand/collapse taps never lost the drawer; scrolling to the bottom, back to halfway, then collapsing left exactly one card showing and the sheet on screen; picking a city reset the list to the top and collapsing again still showed one card; no console errors.
 - No bugs found. Not checked by me: the real Google map and iPhone feel on the live site (owner confirms).
 
+### 10. Details drawer needed a double drag, and the reel buttons hid when pulling down (fixed, 19 Dec)
+- Problem (owner's recording on the cafe page): the drawer with the description and comments only opened on the second drag; pulling the collapsed drawer down hid the "Watch it on" TikTok and Instagram buttons and un-clipped the description for as long as the finger was held.
+- Cause 1: a slow drag only opened the drawer if it passed half of the sheet's travel (about 250 to 320px on a phone), so an ordinary 100 to 200px drag snapped back unless it was a quick flick. Cause 2: any touch on the collapsed sheet counted as "dragging", even a pull downwards that has nowhere to go; dragging mode shows the full content and fades the reel buttons.
+- Fix (`components/ui/useSheetDrag.ts`, used by both the cafe list drawer and the details drawer): a drag opens or closes the sheet once it has travelled 100px (or a quarter of the travel, if that is shorter), at any speed; flicks still work. A collapsed sheet only starts dragging when pulled up; pulling it further down is ignored (reel buttons and clipped text stay, the page is not blocked). Pulling up then back down in one gesture still follows the finger.
+- Tests: 7 unit tests (slow drags open and close both drawers, a small pull still snaps back, down-pull leaves reel buttons and clipping alone, no page blocking, up-then-down follows) and 3 phone browser tests with real touch events (`e2e/sheet-drag.spec.ts`); all three failed on the old code.
+- Note for later debugging: on a cafe page the landing drawer is still mounted underneath, so `[data-sheet]` matches two elements. Target the section named "Cafe details".
+
 ## Not done yet (ideas for later)
 - Small copies of each photo at upload (about 400px) for the list cards and map pins, which still download the full-size cover. Free, but needs a change to admin upload and a one-time re-save of existing photos (to be run by the owner only after telling them).
 - Existing photos re-uploaded for the new size and caching.
@@ -93,7 +100,7 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Reminders for the owner: check `/admin/comments` every day or two; monthly delete pending/rejected comments older than 30 days (privacy promise); revisit Google cost limits before pressing Upgrade.
 
 ## Checks at the end of this round
-394 unit tests, 55 browser tests (at the end of this round; 360 and 48 before the splash screen), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
+401 unit tests, 58 browser tests (at the end of this round; 360 and 48 before the splash screen), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
 
 ## Commits (newest last, all on `main`)
 b01edaf entrance animation · bcf3c10 slower, gentler curve · 7ae04f9 map opens already framed · a383eff carousel loading and lighter uploads · bd2d93a map, nav, drawer, pins arrive together · then the splash screen commits (logo in PNG, then SVG, sequence changes, test fix), 925aaf7 · then be87577 splash no longer fixed (Safari bar), 635203c drawer can never slide out of reach, 8caaf7a cafe page entrance, 4a0690b Back-then-reopen fix, 49cbaf0 and 028d311 card scroll reveal, on-screen cards intro and orange hover outline.

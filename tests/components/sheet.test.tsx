@@ -296,3 +296,60 @@ describe("the collapsed drawer shows the cafe where you stopped scrolling", () =
     expect(document.querySelector("[data-peek-end]")).toHaveTextContent("Cafe 4");
   });
 });
+
+describe("opening and closing a sheet takes one ordinary drag, not a hard double pull", () => {
+  it("a slow drag of about a fifth of the way up opens the drawer", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const f = finger(firstCard());
+    f.down(600); f.move(500, 900); f.up(500); // 100px of 400, slowly
+    expect(y()).toBe("0px");
+    expect(screen.getByRole("button", { name: "Collapse cafe list" })).toBeInTheDocument();
+  });
+  it("a slow drag of about a fifth of the way down closes it", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    let f = finger(firstCard());
+    f.down(600); f.move(300, 600); f.up(300);
+    f = finger(firstCard());
+    f.down(100); f.move(200, 900); f.up(200); // 100px down, slowly
+    expect(y()).toBe(`${DRAWER_REST}px`);
+    expect(screen.getByRole("button", { name: "Expand cafe list" })).toBeInTheDocument();
+  });
+  it("the details sheet opens with a slow 100px drag too", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="Long text" />);
+    const f = finger(document.querySelector("[data-sheet]")!);
+    f.down(700); f.move(600, 900); f.up(600);
+    expect(y()).toBe("0px");
+  });
+  it("a small slow pull (under the opening distance) still snaps back", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="Long text" />);
+    const f = finger(document.querySelector("[data-sheet]")!);
+    f.down(700); f.move(660, 900); f.up(660);
+    expect(y()).toBe(`${DETAILS_REST}px`);
+  });
+});
+
+describe("pulling a collapsed sheet further down does nothing", () => {
+  it("the reel buttons stay and the description stays clipped (no half-open look)", () => {
+    render(<CafeDetails cafe={makeCafe({ id: "c2", name: "Reels", tiktokReelUrl: "https://www.tiktok.com/@x/video/1", descriptionHtml: "<p>Long text</p>" })} comments={[]} glimpse="Long text" />);
+    const chips = () => document.querySelector('[data-reel-chips="phone"]') as HTMLElement;
+    const f = finger(document.querySelector("[data-sheet]")!);
+    f.down(700); f.move(760, 100);
+    expect(chips()).not.toHaveClass("opacity-0");
+    expect(document.querySelector("[data-peek-end]")).toBeInTheDocument();
+    expect(y()).toBe(`${DETAILS_REST}px`);
+    f.up(760);
+    expect(chips()).not.toHaveClass("opacity-0");
+  });
+  it("a downward pull does not block the page (nothing to drag)", () => {
+    render(<CafeDetails cafe={cafe} comments={[]} glimpse="Long text" />);
+    const f = finger(document.querySelector("[data-sheet]")!);
+    f.down(700);
+    expect(fireEvent.touchMove(document.querySelector("[data-sheet]")!, { touches: [{ clientY: 780 }] })).toBe(true);
+  });
+  it("pulling up then back down in one gesture still follows the finger", () => {
+    render(<LandingShell cafes={cafes} mapsApiKey="" />);
+    const f = finger(firstCard());
+    f.down(600); f.move(500); f.move(560);
+    expect(y()).toBe(`${DRAWER_REST - 40}px`);
+  });
+});

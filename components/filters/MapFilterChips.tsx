@@ -10,6 +10,11 @@ import { TagIcon } from "./TagIcon";
 type Props = { filters: Filters; onChange: (f: Filters) => void; matches: number };
 
 const CARD_WIDTH = 300;
+const FADE = 32; // px of fade where chips are cut off by the edge of the row
+const fadeMask = (left: boolean, right: boolean) =>
+  left || right
+    ? `linear-gradient(to right, ${left ? `transparent 0, #000 ${FADE}px` : "#000 0"}, ${right ? `#000 calc(100% - ${FADE}px), transparent 100%` : "#000 100%"})`
+    : undefined;
 const arrowClass = "pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-neutral-800 shadow-[0_2px_8px_rgba(0,0,0,0.16)]";
 
 /**
@@ -90,7 +95,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
             <IconChevronLeft size={18} aria-hidden />
           </button>
         )}
-        <div ref={scroller} onScroll={() => { update(); if (open && !settling.current) setOpen(null); }} className="-my-2 flex min-w-0 items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={scroller} data-chip-scroll style={{ maskImage: fadeMask(more.left, more.right), WebkitMaskImage: fadeMask(more.left, more.right) }} onScroll={() => { update(); if (open && !settling.current) setOpen(null); }} className="-my-2 flex min-w-0 items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {chips.map((c) => {
             const isOpen = open === c.id;
             const on = c.count > 0;

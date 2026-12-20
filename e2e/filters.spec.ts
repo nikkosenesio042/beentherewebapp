@@ -80,6 +80,7 @@ test.describe("filters on the web", () => {
 });
 
 const NAMES = ["Price range", "Work", "Open", "Comfort", "Good for", "Food", "Payment"];
+const fade = (page: Page) => page.locator("[data-chip-scroll]").evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage);
 const left = (page: Page) => page.getByRole("button", { name: "Scroll filters left" });
 const right = (page: Page) => page.getByRole("button", { name: "Scroll filters right" });
 
@@ -89,6 +90,7 @@ test.describe("filters on the web: a tight screen scrolls the chips sideways, li
     await ready(page);
     await expect(left(page)).toBeHidden();
     await expect(right(page)).toBeHidden();
+    expect(await fade(page)).toBe("none"); // nothing is cut off, so nothing fades
   });
 
   test("tight screen: still one row, with a right arrow that scrolls, then a left arrow", async ({ page }) => {
@@ -99,10 +101,14 @@ test.describe("filters on the web: a tight screen scrolls the chips sideways, li
     expect(ys.size, "all chips on one row").toBe(1);
     await expect(left(page)).toBeHidden();
     await expect(right(page)).toBeVisible();
+    expect(await fade(page)).toMatch(/^linear-gradient\(to right, rgb\(0, 0, 0\) 0(px)?, rgb\(0, 0, 0\) calc\(100% - 32px\), rgba\(0, 0, 0, 0\) 100%\)$/); // fades out on the right only
     await right(page).click();
     await expect(left(page)).toBeVisible();
-    for (let i = 0; i < 4; i++) if (await right(page).isVisible()) await right(page).click();
+    await page.locator("[data-chip-scroll]").evaluate((el) => { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; }); // halfway: cut off on both sides
+    await expect.poll(() => fade(page)).toMatch(/^linear-gradient\(to right, rgba\(0, 0, 0, 0\) 0(px)?, rgb\(0, 0, 0\) 32px, rgb\(0, 0, 0\) calc\(100% - 32px\), rgba\(0, 0, 0, 0\) 100%\)$/); // fades on both ends
+    await page.locator("[data-chip-scroll]").evaluate((el) => { el.scrollLeft = el.scrollWidth; }); // all the way to the end
     await expect(right(page)).toBeHidden(); // reached the end
+    await expect.poll(() => fade(page)).toMatch(/^linear-gradient\(to right, rgba\(0, 0, 0, 0\) 0(px)?, rgb\(0, 0, 0\) 32px, rgb\(0, 0, 0\) 100%\)$/); // left fade only
     await left(page).click();
     await expect(right(page)).toBeVisible();
   });

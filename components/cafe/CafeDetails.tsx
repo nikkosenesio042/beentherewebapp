@@ -10,6 +10,7 @@ import { RoundFrame } from "@/components/ui/RoundFrame";
 import { SheetHandle } from "@/components/ui/SheetHandle";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
 import { TagIcon } from "@/components/filters/TagIcon";
+import { filtersEnabled } from "@/lib/featureFlags";
 import { ALL_TAGS, formatPeso } from "@/lib/filters";
 import { directionsUrl } from "@/lib/urls";
 import { hardNavigate } from "@/lib/hardNavigate";
@@ -156,10 +157,10 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
                   <InfoRow icon="/icons/clock.webp">{cafe.openingHours}</InfoRow>
                   <InfoRow icon="/icons/social.webp">{cafe.instagramHandle}</InfoRow>
                 </div>
-                {cafe.pricePerPerson != null && (
+                {filtersEnabled() && cafe.pricePerPerson != null && (
                   <p className="mb-3 text-body text-neutral-800"><span className="font-semibold">{formatPeso(cafe.pricePerPerson).replace(".00", "")}</span> per person</p>
                 )}
-                {cafe.tags.length > 0 && (
+                {filtersEnabled() && cafe.tags.length > 0 && (
                   <ul aria-label="Good to know" className="mb-3 flex flex-wrap gap-2">
                     {ALL_TAGS.filter((t) => cafe.tags.includes(t.id)).map((t) => (
                       <li key={t.id} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-neutral-500 px-3 text-body-small text-neutral-800">

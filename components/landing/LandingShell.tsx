@@ -6,6 +6,7 @@ import { TopNav } from "@/components/ui/TopNav";
 import { citiesOf, filterCafes, pinBorders, sortForDisplay } from "@/lib/cafes";
 import { FilterPanel } from "@/components/filters/FilterPanel";
 import { MapFilterChips } from "@/components/filters/MapFilterChips";
+import { filtersEnabled } from "@/lib/featureFlags";
 import { NO_FILTERS, type Filters } from "@/lib/filters";
 import type { Cafe } from "@/lib/types";
 import { ContactModal } from "@/components/cafe/ContactModal";
@@ -35,6 +36,7 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, splash = 
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState<string | null>(null);
+  const showFilters = filtersEnabled();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -97,6 +99,7 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, splash = 
           onCity={setCity}
           query={query}
           onQuery={setQuery}
+          showFilters={showFilters}
           filters={filters}
           onOpenFilters={() => setFiltersOpen(true)}
           onClearFilters={() => setFilters(NO_FILTERS)}
@@ -106,8 +109,8 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, splash = 
         />
       </div>
 
-      {ready && <MapFilterChips filters={filters} onChange={setFilters} matches={visible.length} />}
-      <FilterPanel open={filtersOpen} applied={filters} countMatches={countMatches} onApply={setFilters} onClose={() => setFiltersOpen(false)} />
+      {showFilters && ready && <MapFilterChips filters={filters} onChange={setFilters} matches={visible.length} />}
+      {showFilters && <FilterPanel open={filtersOpen} applied={filters} countMatches={countMatches} onApply={setFilters} onClose={() => setFiltersOpen(false)} />}
       {children}
       {!splashGone && <Splash leaving={ready} onGone={() => setSplashGone(true)} />}
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />

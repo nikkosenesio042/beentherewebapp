@@ -329,3 +329,14 @@ describe("CafeDetails price and tags", () => {
     expect(screen.queryByRole("list", { name: "Good to know" })).toBeNull();
   });
 });
+
+describe("CafeDetails price and tags when filters are switched off", () => {
+  it("hides them on the real site", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "k");
+    render(<CafeDetails cafe={makeCafe({ pricePerPerson: 350, tags: ["wifi"] })} comments={[]} glimpse="" />);
+    expect(screen.queryByText(/per person/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Good to know" })).toBeNull();
+    vi.unstubAllEnvs();
+  });
+});

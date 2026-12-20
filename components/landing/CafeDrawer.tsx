@@ -22,6 +22,7 @@ type Props = {
   expanded: boolean;
   onToggle: (expanded: boolean) => void;
   /** What the visitor has filtered by (price, tags). The Filters button and the Clear Filters button are phone-only. */
+  showFilters: boolean;
   filters: Filters;
   onOpenFilters: () => void;
   onClearFilters: () => void;
@@ -30,7 +31,7 @@ type Props = {
 };
 
 // Bottom sheet below 768px, left sidebar panel from 768px up.
-export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQuery, expanded, onToggle, filters, onOpenFilters, onClearFilters, ready = true }: Props) {
+export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQuery, expanded, onToggle, showFilters, filters, onOpenFilters, onClearFilters, ready = true }: Props) {
   const { ref: sheetRef, reveal, motion, toggle: toggleSheet, onTransitionEnd } = useSheetDrag<HTMLElement>({ expanded, onToggle, defaultPeek: 300, peekPadding: 16 });
   const scrollRef = useRef<HTMLDivElement>(null);
   const filterCount = activeCount(filters);
@@ -65,7 +66,7 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[max(16px,env(safe-area-inset-bottom))] max-md:pt-1 md:py-4">
         <SearchField value={query} onChange={onQuery} />
         <div role="group" aria-label="Filter by city" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          <button
+          {showFilters && <button
             type="button"
             onClick={onOpenFilters}
             aria-label={filterCount > 0 ? `Filters, ${filterCount} applied` : "Filters"}
@@ -74,7 +75,7 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
             <IconAdjustmentsHorizontal size={16} aria-hidden className={filterCount > 0 ? "text-white" : "text-orange-500"} />
             Filters
             {filterCount > 0 && <span aria-hidden className="flex size-5 items-center justify-center rounded-full bg-orange-500 text-[11px] font-semibold text-white">{filterCount}</span>}
-          </button>
+          </button>}
           {cities.map((c) => (
             <Chip key={c} selected={city === c} onClick={() => onCity(city === c ? null : c)}>
               {c}
@@ -101,7 +102,7 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
             return i === anchorIndex ? <div key={cafe.id} data-peek-end>{card}</div> : <div key={cafe.id} className="contents">{card}</div>;
           })}
         </div>
-        {filterCount > 0 && (
+        {showFilters && filterCount > 0 && (
           <button type="button" onClick={onClearFilters} className="h-12 shrink-0 rounded-full border border-neutral-500 bg-white text-body font-semibold text-neutral-800 md:hidden">
             Clear Filters ({filterCount})
           </button>

@@ -7,7 +7,7 @@ import { PriceRange } from "./PriceRange";
 import { TagChip } from "./TagChip";
 import { TagIcon } from "./TagIcon";
 
-type Props = { filters: Filters; onChange: (f: Filters) => void; matches: number };
+type Props = { filters: Filters; onChange: (f: Filters) => void; matches: number; /** True while a cafe's details cover the map: the chips step out of sight (and out of the tab order) without remounting. */ hidden?: boolean };
 
 const CARD_WIDTH = 300;
 const FADE = 48; // px: how far the fade reaches in from an edge where chips are cut off (a bit more than an arrow, so chips melt under it)
@@ -21,21 +21,28 @@ const arrowClass = "pointer-events-auto absolute top-1/2 flex size-10 -translate
  * sideways, with a left and a right arrow that appear only when there is more to see (like Google Maps).
  * Each chip opens a small card under it (kept outside the scrolling row, so it is never clipped); choices apply at once.
  */
-export function MapFilterChips({ filters, onChange, matches }: Props) {
+export function MapFilterChips({ filters, onChange, matches, hidden = false }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [cardLeft, setCardLeft] = useState(0);
   const [more, setMore] = useState({ left: false, right: false });
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null); // the chip that opened the card (Escape gives focus back to it)
+  const cardRef = useRef<HTMLDivElement>(null);
   const settling = useRef(false); // true just after a card opens: the scroll that brings its chip into view must not close it
 
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(null); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(null); opener.current?.focus({ preventScroll: true }); } };
     document.addEventListener("pointerdown", away);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
+  }, [open]);
+
+  // Opening a card moves focus to its first choice, so a keyboard user does not have to Tab past every other chip.
+  useEffect(() => {
+    if (open) cardRef.current?.querySelector<HTMLElement>("button:not([disabled]), input")?.focus({ preventScroll: true });
   }, [open]);
 
   const update = () => {
@@ -89,6 +96,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
 
   function toggle(id: string, button: HTMLElement) {
     if (open === id) { setOpen(null); return; }
+    opener.current = button;
     settling.current = true;
     window.setTimeout(() => { settling.current = false; }, 300);
     button.scrollIntoView?.({ inline: "nearest", block: "nearest" }); // a half-hidden chip slides fully into view first
@@ -113,7 +121,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
   const current = chips.find((c) => c.id === open);
 
   return (
-    <div ref={root} data-filter-chips style={{ animationDelay: "120ms" }} className="pointer-events-none absolute left-[488px] right-4 top-4 z-10 hidden animate-nav-in motion-reduce:animate-none md:block">
+    <div ref={root} data-filter-chips style={{ animationDelay: "120ms" }} className={`pointer-events-none absolute left-[488px] right-4 top-4 z-10 hidden animate-nav-in motion-reduce:animate-none md:block ${hidden ? "invisible" : ""}`}>
       <div className="relative">
         <div ref={scroller} data-chip-scroll style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK, "--fl": "0px", "--fr": "0px" } as CSSProperties} onScroll={() => { update(); if (open && !settling.current) setOpen(null); }} onWheel={stopGlide} onTouchStart={stopGlide} onPointerDown={stopGlide} className="-my-2 flex items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {chips.map((c) => {
@@ -133,7 +141,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
             );
           })}
           {total > 0 && (
-            <button type="button" onClick={() => { setOpen(null); onChange(NO_FILTERS); }} className="pointer-events-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-body-small font-semibold text-orange-600 shadow-[0_2px_8px_rgba(0,0,0,0.16)]">
+            <button type="button" onClick={() => { setOpen(null); onChange(NO_FILTERS); }} className="pointer-events-auto inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-body-small font-semibold text-orange-700 shadow-[0_2px_8px_rgba(0,0,0,0.16)]">
               <IconAdjustmentsHorizontal size={16} aria-hidden /> Clear all
             </button>
           )}
@@ -148,7 +156,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
 
       {current && (
         <div
-          id={`filter-card-${current.id}`} role="group" aria-label={current.label}
+          ref={cardRef} id={`filter-card-${current.id}`} role="group" aria-label={current.label}
           style={{ left: cardLeft, width: CARD_WIDTH }}
           className="pointer-events-auto absolute top-12 rounded-2xl bg-white p-4 shadow-[0_4px_24px_rgba(0,0,0,0.2)]"
         >
@@ -165,7 +173,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
             </div>
           )}
           <div className="mt-3 flex items-center justify-between text-body-small">
-            <button type="button" disabled={current.count === 0} onClick={() => clearGroup(current.id)} className="font-semibold text-orange-600 underline disabled:text-neutral-300 disabled:no-underline">
+            <button type="button" disabled={current.count === 0} onClick={() => clearGroup(current.id)} className="font-semibold text-orange-700 underline disabled:text-neutral-300 disabled:no-underline">
               Clear
             </button>
             <span role="status" className="text-neutral-600">{matches} {matches === 1 ? "cafe matches" : "cafes match"}</span>

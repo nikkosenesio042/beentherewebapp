@@ -258,4 +258,48 @@ test.describe("filter animations", () => {
     await page.getByRole("button", { name: "Filters", exact: true }).click();
     expect(await page.getByRole("dialog", { name: "Filters" }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
   });
+
+test.describe("price slider look (phone panel)", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("round white handles with an orange stroke, a thick orange bar, and the amount centred", async ({ page }) => {
+    await ready(page);
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const panel = page.getByRole("dialog", { name: "Filters" });
+    await page.waitForTimeout(600);
+    // (Chromium does not report slider-handle styles through getComputedStyle, so read the stylesheet rule itself.)
+    const thumb = await page.evaluate(() => {
+      for (const sheet of Array.from(document.styleSheets)) for (const rule of Array.from(sheet.cssRules)) {
+        const r = rule as CSSStyleRule;
+        if (r.selectorText === ".range-dual::-webkit-slider-thumb") return { bg: r.style.backgroundColor, border: r.style.getPropertyValue("border"), radius: r.style.borderTopLeftRadius, w: r.style.width, h: r.style.height };
+      }
+      return null;
+    });
+    expect(thumb).not.toBeNull();
+    expect(thumb!.bg).toBe("rgb(255, 255, 255)");
+    expect(thumb!.border).toMatch(/^3px solid (rgb\(255, 96, 0\)|var\(--color-orange-500\))$/);
+    expect(parseFloat(thumb!.radius)).toBeGreaterThan(100); // a full circle
+    expect(thumb!.w).toBe(thumb!.h);
+    const bar = await panel.locator("[data-price-fill]").evaluate((el) => { const s = getComputedStyle(el); return { h: s.height, bg: s.backgroundColor, r: s.borderTopLeftRadius }; });
+    expect(bar.h).toBe("8px");
+    expect(bar.bg).toBe("rgb(255, 96, 0)");
+    // the amount sits in the middle of the card
+    const amount = (await panel.getByText(/₱ 150\.00 - ₱ 4,000\.00\+/).boundingBox())!;
+    const card = (await panel.getByRole("region", { name: "Price range per person" }).boundingBox())!;
+    expect(amount.x + amount.width / 2).toBeCloseTo(card.x + card.width / 2, 0);
+  });
+});
+
+  test.describe("filter chips on the web while a cafe is open", () => {
+    test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false });
+    test("step aside under the cafe details and come back when it closes", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto("/cafe/sanfo-coffee");
+      await expect(page.getByRole("button", { name: /^Work/ })).toBeHidden();
+      await page.goto("/");
+      await page.waitForTimeout(1200);
+      await expect(page.getByRole("button", { name: /^Work/ })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  });
 });

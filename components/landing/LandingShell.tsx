@@ -109,7 +109,7 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, splash = 
         />
       </div>
 
-      {showFilters && ready && <MapFilterChips filters={filters} onChange={setFilters} matches={visible.length} />}
+      {showFilters && ready && <MapFilterChips filters={filters} onChange={setFilters} matches={visible.length} hidden={selectedSlug !== null} />}
       {showFilters && <FilterPanel open={filtersOpen} applied={filters} countMatches={countMatches} onApply={setFilters} onClose={() => setFiltersOpen(false)} />}
       {children}
       {!splashGone && <Splash leaving={ready} onGone={() => setSplashGone(true)} />}

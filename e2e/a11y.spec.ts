@@ -70,3 +70,75 @@ test.describe("keyboard and touch", () => {
     }
   });
 });
+
+test.describe("accessibility of the filters (open and applied)", () => {
+  const scan = async (page: import("@playwright/test").Page) => {
+    const { violations } = await new AxeBuilder({ page }).exclude(BRAND_ORANGE_BUTTONS).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    return violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`);
+  };
+
+  test("phone: the filter panel, with choices made and the Clear Filters button", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 });
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const panel = page.getByRole("dialog", { name: "Filters" });
+    await panel.getByRole("button", { name: "Free Wi-Fi" }).click();
+    await panel.getByRole("button", { name: "GCash" }).click();
+    await page.waitForTimeout(600);
+    expect(await scan(page)).toEqual([]);
+    await panel.getByRole("button", { name: /Apply Filters/ }).click();
+    await page.getByRole("button", { name: "Expand cafe list" }).click();
+    await page.waitForTimeout(800);
+    expect(await scan(page)).toEqual([]);
+  });
+
+  test("desktop: every chip's card open, with choices applied", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 });
+    await page.waitForTimeout(1200);
+    for (const n of ["Price range", "Work", "Open", "Comfort", "Good for", "Food", "Payment"]) {
+      await page.getByRole("button", { name: new RegExp(`^${n}(,.*)?$`) }).click();
+      if (n === "Work") await page.getByRole("group", { name: "Work" }).getByRole("button", { name: "Quiet" }).click();
+      expect(await scan(page), n).toEqual([]);
+    }
+  });
+});
+
+test.describe("keyboard use of the filters", () => {
+  test("web chips: Enter opens a card, Tab reaches its choices, Space picks one, Escape closes", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 });
+    const work = page.getByRole("button", { name: "Work", exact: true });
+    await work.focus();
+    await page.keyboard.press("Enter");
+    const card = page.getByRole("group", { name: "Work" });
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("button", { name: "Free Wi-Fi" })).toBeFocused(); // focus moves into the card by itself
+    await page.keyboard.press("Space");
+    await expect(card.getByRole("button", { name: "Free Wi-Fi" })).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(card).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Work(,.*)?$/ })).toBeFocused(); // and Escape gives it back to the chip
+  });
+
+  test("phone panel: focus starts inside, Tab stays inside, Escape closes and focus returns to the Filters button", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.waitForSelector("[data-splash]", { state: "detached", timeout: 15000 });
+    const opener = page.getByRole("button", { name: "Filters", exact: true });
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const panel = page.getByRole("dialog", { name: "Filters" });
+    await expect(panel).toBeVisible();
+    for (let i = 0; i < 80; i++) {
+      await page.keyboard.press("Tab");
+      expect(await panel.evaluate((el) => el.contains(document.activeElement)), `tab ${i}`).toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+});

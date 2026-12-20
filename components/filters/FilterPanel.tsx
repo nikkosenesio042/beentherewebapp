@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { IconX } from "@tabler/icons-react";
 import { activeCount, NO_FILTERS, toggleTag, TAG_GROUPS, type Filters } from "@/lib/filters";
 import { PriceRange } from "./PriceRange";
 import { TagChip } from "./TagChip";
+import { useDragToClose } from "./useDragToClose";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -30,6 +30,7 @@ function Panel({ applied, countMatches, onApply, onClose }: Omit<Props, "open">)
   const [draft, setDraft] = useState<Filters>(applied);
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  useDragToClose(panel, onClose);
   const matches = countMatches(draft);
   const n = activeCount(draft);
 
@@ -50,17 +51,18 @@ function Panel({ applied, countMatches, onApply, onClose }: Omit<Props, "open">)
   }
 
   return (
-    <div className="fixed inset-0 z-50 animate-fade-in bg-black/60 motion-reduce:animate-none md:hidden" onKeyDown={onKeyDown} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 animate-fade-in motion-reduce:animate-none md:hidden" style={{ backgroundColor: "rgb(0 0 0 / calc(0.6 * var(--dim, 1)))" }} onKeyDown={onKeyDown} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
         ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         className="absolute inset-x-0 bottom-0 top-[80px] flex animate-panel-in flex-col rounded-t-3xl bg-white outline-none motion-reduce:animate-none"
       >
-        <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-5">
+        {/* Pull the panel down to close it (or tap this handle). */}
+        <button type="button" aria-label="Close filters" onClick={onClose} className="flex h-6 w-full shrink-0 touch-none items-center justify-center pt-2">
+          <span className="h-1 w-10 rounded-full bg-neutral-300" />
+        </button>
+        <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-2">
           <h1 id={titleId} className="text-h1 text-brand-green">Filters</h1>
           <p role="status" className="ml-auto text-body-small text-neutral-600">{matches} {matches === 1 ? "cafe matches" : "cafes match"}</p>
-          <button type="button" aria-label="Close filters" onClick={onClose} className="-mr-2 flex size-10 items-center justify-center rounded-full text-neutral-500">
-            <IconX size={20} aria-hidden />
-          </button>
         </div>
 
         <div data-filter-scroll className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">

@@ -89,6 +89,13 @@ describe("admin cafe actions", () => {
     expect(db.cafe_images.map((i) => i.position)).toEqual([0, 1, 2, 3, 4]);
     expect(db.cafe_images.filter((i) => i.is_cover).map((i) => i.path)).toEqual(["c/3.webp"]);
   });
+  it("saves the price per person and the tags (as clean ids), or nothing when blank", async () => {
+    await saveCafe(input({ pricePerPerson: "350", tags: ["wifi", "bogus", "sockets"] }));
+    expect(db.cafes[0].price_per_person).toBe(350);
+    expect(db.cafes[0].tags).toEqual(["wifi", "sockets"]);
+    await saveCafe(input({ id: String(db.cafes[0].id), pricePerPerson: "" }));
+    expect(db.cafes[0].price_per_person).toBeNull();
+  });
   it("never sends published_at (the database stamps it once, on first publish)", async () => {
     await saveCafe(input());
     expect(db.cafes[0]).not.toHaveProperty("published_at");

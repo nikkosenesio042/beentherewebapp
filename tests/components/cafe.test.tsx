@@ -315,3 +315,17 @@ describe("CafeDetails comment flow", () => {
     resolve(new Response("{}", { status: 201 }));
   });
 });
+
+describe("CafeDetails price and tags", () => {
+  it("shows the price per person and the tags, in list order", () => {
+    render(<CafeDetails cafe={makeCafe({ pricePerPerson: 350, tags: ["pet-friendly", "wifi"] })} comments={[]} glimpse="" />);
+    expect(screen.getByText("₱ 350")).toBeInTheDocument();
+    expect(screen.getByText(/per person/)).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Good to know" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Free Wi-Fi", "Pet-friendly"]);
+  });
+  it("shows neither when the cafe has none", () => {
+    render(<CafeDetails cafe={makeCafe()} comments={[]} glimpse="" />);
+    expect(screen.queryByText(/per person/)).toBeNull();
+    expect(screen.queryByRole("list", { name: "Good to know" })).toBeNull();
+  });
+});

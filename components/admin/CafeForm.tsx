@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { deleteCafe, saveCafe, setPublished } from "@/app/admin/(protected)/cafes/actions";
 import { Button } from "@/components/ui/Button";
 import { validateCafeInput, type CafeField } from "@/lib/cafeInput";
+import { TAG_GROUPS } from "@/lib/filters";
 import { PhotoManager, type Photo } from "./PhotoManager";
 import { PlacePicker } from "./PlacePicker";
 import { RichTextEditor } from "./RichTextEditor";
@@ -12,12 +13,13 @@ import { RichTextEditor } from "./RichTextEditor";
 export type CafeFormInitial = {
   id?: string; slug: string; name: string; address: string; city: string; lat: string; lng: string;
   openingHours: string; instagramHandle: string; tiktokReelUrl: string; instagramReelUrl: string;
+  pricePerPerson?: string; tags?: string[];
   descriptionHtml: string; photos: Photo[]; coverIndex: number; published: boolean;
 };
 
 export const EMPTY_CAFE: CafeFormInitial = {
   slug: "", name: "", address: "", city: "", lat: "", lng: "", openingHours: "", instagramHandle: "",
-  tiktokReelUrl: "", instagramReelUrl: "", descriptionHtml: "", photos: [], coverIndex: 0, published: false,
+  tiktokReelUrl: "", instagramReelUrl: "", pricePerPerson: "", tags: [], descriptionHtml: "", photos: [], coverIndex: 0, published: false,
 };
 
 const input =
@@ -50,6 +52,7 @@ export function CafeForm({ initial }: { initial: CafeFormInitial }) {
       id: f.id, slug: f.slug, name: f.name, address: f.address, city: f.city,
       lat: f.lat.trim() === "" ? NaN : Number(f.lat), lng: f.lng.trim() === "" ? NaN : Number(f.lng),
       openingHours: f.openingHours, instagramHandle: f.instagramHandle, tiktokReelUrl: f.tiktokReelUrl, instagramReelUrl: f.instagramReelUrl,
+      pricePerPerson: f.pricePerPerson ?? "", tags: f.tags ?? [],
       descriptionHtml: f.descriptionHtml, images: f.photos, coverIndex: f.coverIndex,
     };
     const checked = validateCafeInput(data, { publish: f.published });
@@ -110,6 +113,33 @@ export function CafeForm({ initial }: { initial: CafeFormInitial }) {
           <Field label="Latitude" error={errors.lat}><input className={input} inputMode="decimal" {...text("lat")} /></Field>
           <Field label="Longitude" error={errors.lng}><input className={input} inputMode="decimal" {...text("lng")} /></Field>
         </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-h2 text-neutral-800">Price and good to know</h2>
+        <div className="md:w-1/2">
+          <Field label="Typical spend per person (₱)" hint="Drink plus food, per person, in whole pesos (for example 350). Leave it blank if you are not sure: the cafe is then never hidden by the price filter." error={errors.pricePerPerson}>
+            <input className={input} inputMode="numeric" placeholder="350" {...text("pricePerPerson")} />
+          </Field>
+        </div>
+        {TAG_GROUPS.map((g) => (
+          <fieldset key={g.id} className="flex flex-col gap-2">
+            <legend className="text-h3 text-neutral-800">{g.label}</legend>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              {g.tags.map((t) => (
+                <label key={t.id} className="flex min-h-11 items-center gap-2 text-body text-neutral-800">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-[#036147]"
+                    checked={(f.tags ?? []).includes(t.id)}
+                    onChange={(e) => set("tags", e.target.checked ? [...(f.tags ?? []), t.id] : (f.tags ?? []).filter((x) => x !== t.id))}
+                  />
+                  {t.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
       </section>
 
       <section className="flex flex-col gap-3">

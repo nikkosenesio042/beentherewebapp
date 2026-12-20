@@ -1,4 +1,5 @@
 import { slugify } from "./cafes";
+import { cleanTags, type TagId } from "./filters";
 import { reelLink } from "./urls";
 
 /** Photos are optional while a cafe is a draft; a published cafe needs at least one. */
@@ -19,14 +20,20 @@ export interface CafeInput {
   /** Blank means "no link". Otherwise must be a real https TikTok / Instagram address. */
   tiktokReelUrl: string;
   instagramReelUrl: string;
+  /** Typical total spend per person in pesos, as typed. Blank = not set. */
+  pricePerPerson?: string;
+  /** Filter tags (ids from lib/filters). Unknown ones are dropped. */
+  tags?: string[];
   descriptionHtml: string;
   /** Already uploaded, in the order shown. */
   images: { path: string; width: number; height: number }[];
   coverIndex: number;
 }
 
-export type CafeField = "name" | "address" | "city" | "lat" | "lng" | "slug" | "tiktokReelUrl" | "instagramReelUrl" | "images" | "coverIndex";
-export type ValidCafe = Omit<CafeInput, "tiktokReelUrl" | "instagramReelUrl"> & { tiktokReelUrl: string | null; instagramReelUrl: string | null };
+export type CafeField = "name" | "address" | "city" | "lat" | "lng" | "slug" | "tiktokReelUrl" | "instagramReelUrl" | "images" | "coverIndex" | "pricePerPerson";
+export type ValidCafe = Omit<CafeInput, "tiktokReelUrl" | "instagramReelUrl" | "pricePerPerson" | "tags"> & {
+  tiktokReelUrl: string | null; instagramReelUrl: string | null; pricePerPerson: number | null; tags: TagId[];
+};
 
 export function validateCafeInput(input: CafeInput, opts: { publish?: boolean } = {}): { ok: true; value: ValidCafe } | { ok: false; errors: Partial<Record<CafeField, string>> } {
   const errors: Partial<Record<CafeField, string>> = {};
@@ -58,11 +65,19 @@ export function validateCafeInput(input: CafeInput, opts: { publish?: boolean } 
   const tiktokReelUrl = reel(input.tiktokReelUrl, "tiktok", "tiktokReelUrl");
   const instagramReelUrl = reel(input.instagramReelUrl, "instagram", "instagramReelUrl");
 
+  let pricePerPerson: number | null = null;
+  const priceText = (input.pricePerPerson ?? "").replace(/[₱,\s]/g, "");
+  if (priceText) {
+    const n = /^\d+$/.test(priceText) ? Number(priceText) : NaN;
+    if (!Number.isInteger(n) || n < 1 || n > 100000) errors.pricePerPerson = "Use a whole number of pesos, like 350.";
+    else pricePerPerson = n;
+  }
+
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
     value: {
-      ...input, name, address, city, tiktokReelUrl, instagramReelUrl,
+      ...input, name, address, city, tiktokReelUrl, instagramReelUrl, pricePerPerson, tags: cleanTags(input.tags),
       instagramHandle: input.instagramHandle.trim().replace(/^@+/, "").replace(/\s+/g, ""),
       openingHours: input.openingHours.trim(),
     },

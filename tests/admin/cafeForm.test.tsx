@@ -56,3 +56,36 @@ describe("CafeForm reel links", () => {
     expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ tiktokReelUrl: "https://www.tiktok.com/@a/video/1", instagramReelUrl: "" }));
   });
 });
+
+describe("CafeForm price and tags", () => {
+  it("has a labelled price field and a checkbox for every tag, grouped", () => {
+    render(<CafeForm initial={filled} />);
+    expect(screen.getByLabelText(/typical spend per person/i)).toBeInTheDocument();
+    for (const g of ["Work", "Open", "Comfort", "Good for"]) expect(screen.getByRole("group", { name: g })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Free Wi-Fi" })).not.toBeChecked();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(14 + 1); // 14 tags plus "published"
+  });
+  it("saves the price and the ticked tags", async () => {
+    render(<CafeForm initial={filled} />);
+    await userEvent.type(screen.getByLabelText(/typical spend per person/i), "350");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Free Wi-Fi" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Pet-friendly" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ pricePerPerson: "350", tags: ["wifi", "pet-friendly"] }));
+  });
+  it("loads the saved tags ticked, and unticking removes one", async () => {
+    render(<CafeForm initial={{ ...filled, tags: ["wifi", "quiet"], pricePerPerson: "500" }} />);
+    expect(screen.getByRole("checkbox", { name: "Quiet" })).toBeChecked();
+    expect(screen.getByLabelText(/typical spend per person/i)).toHaveValue("500");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Quiet" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ tags: ["wifi"] }));
+  });
+  it("shows an error and does not save a price that is not a whole number", async () => {
+    render(<CafeForm initial={filled} />);
+    await userEvent.type(screen.getByLabelText(/typical spend per person/i), "abc");
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect(await screen.findByText(/whole number of pesos/i)).toBeInTheDocument();
+    expect(saveCafe).not.toHaveBeenCalled();
+  });
+});

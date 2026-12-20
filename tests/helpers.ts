@@ -16,6 +16,8 @@ export function makeCafe(over: Partial<Cafe> = {}): Cafe {
     tiktokReelUrl: null,
     instagramReelUrl: null,
     sortOrder: null,
+    pricePerPerson: null,
+    tags: [],
     descriptionHtml: "<p>Sample</p>",
     images: [],
     coverImageUrl: "/sample/x.svg",

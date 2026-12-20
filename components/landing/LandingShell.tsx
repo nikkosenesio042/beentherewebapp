@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { TopNav } from "@/components/ui/TopNav";
 import { citiesOf, filterCafes, pinBorders, sortForDisplay } from "@/lib/cafes";
+import { FilterPanel } from "@/components/filters/FilterPanel";
+import { MapFilterChips } from "@/components/filters/MapFilterChips";
+import { NO_FILTERS, type Filters } from "@/lib/filters";
 import type { Cafe } from "@/lib/types";
 import { ContactModal } from "@/components/cafe/ContactModal";
 import { markSplashSeen, splashSeen } from "@/lib/splash";
@@ -32,6 +35,8 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, splash = 
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [city, setCity] = useState<string | null>(null);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -57,7 +62,8 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, splash = 
   const sorted = useMemo(() => sortForDisplay(cafes), [cafes]);
   const cities = useMemo(() => citiesOf(cafes), [cafes]);
   const borders = useMemo(() => pinBorders(cafes), [cafes]);
-  const visible = useMemo(() => filterCafes(sorted, { query, city }), [sorted, query, city]);
+  const visible = useMemo(() => filterCafes(sorted, { query, city, filters }), [sorted, query, city, filters]);
+  const countMatches = (f: Filters) => filterCafes(sorted, { query, city, filters: f }).length;
 
   return (
     <div data-ready={ready ? "" : undefined} className="relative h-dvh w-full overflow-hidden bg-neutral-100">
@@ -91,12 +97,17 @@ export function LandingShell({ cafes, mapsApiKey, selectedSlug = null, splash = 
           onCity={setCity}
           query={query}
           onQuery={setQuery}
+          filters={filters}
+          onOpenFilters={() => setFiltersOpen(true)}
+          onClearFilters={() => setFilters(NO_FILTERS)}
           expanded={expanded}
           onToggle={setExpanded}
           ready={ready}
         />
       </div>
 
+      {ready && <MapFilterChips filters={filters} onChange={setFilters} matches={visible.length} />}
+      <FilterPanel open={filtersOpen} applied={filters} countMatches={countMatches} onApply={setFilters} onClose={() => setFiltersOpen(false)} />
       {children}
       {!splashGone && <Splash leaving={ready} onGone={() => setSplashGone(true)} />}
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />

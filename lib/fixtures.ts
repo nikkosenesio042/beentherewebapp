@@ -1,6 +1,7 @@
 // SAMPLE DATA for the front-end-first phase. Names, addresses and hours are taken from the
 // supplied mockups; coordinates are approximate; photos are generated placeholders
 // (scripts/make-sample-photos.mjs). Replaced by the Supabase data layer in Phase B.
+import { cleanTags } from "./filters";
 import type { Cafe, CafeImage, Comment, CommentStatus } from "./types";
 
 export interface SampleSeed {
@@ -16,6 +17,9 @@ export interface SampleSeed {
   /** Sample reel links; a cafe without them shows no chips. */
   tiktokReelUrl?: string;
   instagramReelUrl?: string;
+  /** Sample filter data so the filters can be tried in sample mode (previews). */
+  pricePerPerson?: number;
+  tags?: string[];
   publishedAt: string | null;
   status: "draft" | "published";
 }
@@ -26,6 +30,7 @@ export const sampleSeeds: SampleSeed[] = [
     lat: 14.5836, lng: 121.0409, openingHours: "Mon-Thurs: 1PM-10PM | Fri-Sun: 1PM-11:30PM", instagramHandle: "@sanfokafe",
     description: "<p>A new hangout spot to check out in Mandaluyong! A chill spot to enjoy coffee and hang out.</p><p>Still in their soft opening, definitely worth checking out.</p>",
     tiktokReelUrl: "https://www.tiktok.com/@been.there.nz", instagramReelUrl: "https://www.instagram.com/been.there.nz/",
+    pricePerPerson: 350, tags: ["wifi", "sockets", "work-friendly", "air-conditioned", "non-smoking", "photos"],
     publishedAt: "2026-12-10T10:00:00Z", status: "published",
   },
   {
@@ -33,30 +38,35 @@ export const sampleSeeds: SampleSeed[] = [
     lat: 14.5654, lng: 121.0314, openingHours: "Mon-Sun: 10AM-10PM", instagramHandle: "@cozecoffee_",
     description: "<p>A cozy corner in Poblacion with a small but well-loved menu.</p><p>Go for the signature latte, stay for the playlist.</p>",
     tiktokReelUrl: "https://www.tiktok.com/@been.there.nz",
+    pricePerPerson: 450, tags: ["wifi", "quiet", "open-late", "air-conditioned", "pet-friendly", "dates", "photos"],
     publishedAt: "2026-12-03T10:00:00Z", status: "published",
   },
   {
     slug: "foam-coffee", name: "Foam Coffee", address: "Malate, Manila", city: "Manila",
     lat: 14.5666, lng: 120.9915, openingHours: "Mon-Thurs: 1PM-11:30PM | Fri-Sun: 1PM-11:30PM", instagramHandle: "@foamcoffee",
     description: "<p>Late-night coffee in Malate. Great for catching up after dinner.</p>",
+    pricePerPerson: 280, tags: ["wifi", "sockets", "open-late", "non-smoking", "groups"],
     publishedAt: "2026-11-25T10:00:00Z", status: "published",
   },
   {
     slug: "roadrunner-coffee", name: "Roadrunner Coffee", address: "6th Road, Guadalupe Viejo, Makati City", city: "Makati",
     lat: 14.562, lng: 121.046, openingHours: "Mon-Sun: 8AM-9PM", instagramHandle: "@roadrunnercoffee.ph",
     description: "<p>Easy to miss, easy to love. Strong brews and good pastries.</p>",
+    pricePerPerson: 600, tags: ["sockets", "work-friendly", "quiet", "air-conditioned", "parking", "groups"],
     publishedAt: "2026-11-15T10:00:00Z", status: "published",
   },
   {
     slug: "supernormal-world", name: "Supernormal World", address: "115 Wilson St, San Juan", city: "San Juan",
     lat: 14.6019, lng: 121.0355, openingHours: "Mon-Sun: 10AM-10PM", instagramHandle: "@supernormalworld",
     description: "<p>Quirky space, serious coffee.</p>",
+    pricePerPerson: 900, tags: ["open-24h", "open-late", "smoking-area", "pet-friendly", "groups", "dates", "photos"],
     publishedAt: "2026-11-05T10:00:00Z", status: "published",
   },
   {
     slug: "hillside-brew", name: "Hillside Brew", address: "Sumulong Highway, Antipolo", city: "Antipolo",
     lat: 14.5863, lng: 121.1758, openingHours: "Mon-Sun: 9AM-8PM", instagramHandle: "@hillsidebrew",
     description: "<p>A view of the city and a good iced americano. Worth the drive up.</p>",
+    pricePerPerson: 1200, tags: ["wifi", "parking", "pet-friendly", "groups", "photos"],
     publishedAt: "2026-10-20T10:00:00Z", status: "published",
   },
   {
@@ -95,6 +105,8 @@ export const fixtureCafes: Cafe[] = sampleSeeds.map((s) => {
     tiktokReelUrl: s.tiktokReelUrl ?? null,
     instagramReelUrl: s.instagramReelUrl ?? null,
     sortOrder: null,
+    pricePerPerson: s.pricePerPerson ?? null,
+    tags: cleanTags(s.tags),
     descriptionHtml: s.description,
     images,
     coverImageUrl: images[0].url,

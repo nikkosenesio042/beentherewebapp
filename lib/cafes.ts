@@ -1,3 +1,4 @@
+import { matchesFilters, type Filters } from "./filters";
 import type { Cafe } from "./types";
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -37,10 +38,11 @@ export function citiesOf(cafes: Cafe[]): string[] {
   return [...seen];
 }
 
-export function filterCafes(cafes: Cafe[], q: { query: string; city: string | null }): Cafe[] {
+export function filterCafes(cafes: Cafe[], q: { query: string; city: string | null; filters?: Filters }): Cafe[] {
   const query = fold(q.query.trim());
   return cafes.filter((c) => {
     if (q.city !== null && c.city !== q.city) return false;
+    if (q.filters && !matchesFilters(c, q.filters)) return false;
     if (!query) return true;
     return [c.name, c.address, c.city].some((field) => fold(field).includes(query));
   });

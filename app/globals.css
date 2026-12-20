@@ -184,3 +184,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] { animation: none !important; opacity: 1 !important; translate: none !important; transition: none !important; }
 }
+
+/* Two-handle price slider: both range inputs sit on one bar; only the white handles take pointer events. */
+.range-dual {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: transparent;
+  appearance: none; -webkit-appearance: none; pointer-events: none;
+}
+.range-dual::-webkit-slider-runnable-track { background: transparent; height: 100%; }
+.range-dual::-moz-range-track { background: transparent; }
+.range-dual::-webkit-slider-thumb {
+  -webkit-appearance: none; pointer-events: auto; width: 24px; height: 24px; margin-top: 10px; border-radius: 9999px;
+  background: #fff; border: 1px solid var(--color-neutral-200); box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: grab;
+}
+.range-dual::-moz-range-thumb {
+  pointer-events: auto; width: 24px; height: 24px; border-radius: 9999px; background: #fff;
+  border: 1px solid var(--color-neutral-200); box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: grab;
+}
+.range-dual:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-orange-500); outline-offset: 2px; }
+.range-dual:focus-visible::-moz-range-thumb { outline: 2px solid var(--color-orange-500); outline-offset: 2px; }

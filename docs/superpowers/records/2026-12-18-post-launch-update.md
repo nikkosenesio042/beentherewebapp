@@ -93,8 +93,16 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Tests: 7 unit tests (slow drags open and close both drawers, a small pull still snaps back, down-pull leaves reel buttons and clipping alone, no page blocking, up-then-down follows) and 3 phone browser tests with real touch events (`e2e/sheet-drag.spec.ts`); all three failed on the old code.
 - Note for later debugging: on a cafe page the landing drawer is still mounted underneath, so `[data-sheet]` matches two elements. Target the section named "Cafe details".
 
+### 11. Filters and price per person (built on the working branch for staging, 20 Dec; NOT yet on `main`)
+- What visitors get: price range per person (two handles, ₱150 to ₱4,000+, steps of ₱50 up to ₱1,000 then ₱250) and 14 tags in four groups (Work, Open, Comfort, Good for). Several tags mean the cafe must have all of them. Works together with search and city. A cafe with no price is never hidden by the price range.
+- Phone: Filters button leads the city chips (green with an orange count when applied); panel is a bottom sheet with a draft, live "N cafes match", pinned footer (Clear Filters, Apply Filters (N)); applied state shows a pinned "Clear Filters (N)" at the bottom of the open list sheet. Web (768px and up): five chips on the map right of the sidebar (Price range, Work, Open, Comfort, Good for) that expand into small cards, apply at once, with per-group Clear, "N cafes match", click outside or Escape closes.
+- Data: migration `supabase/migrations/0005_cafe_filters.sql` adds `cafes.price_per_person` (whole pesos, 1 to 100000) and `cafes.tags` (text list). Admin cafe form has the price field and tick boxes. Tag ids in `lib/filters.ts` are permanent; labels can change. Details page shows the price and tags (my addition, easy to remove).
+- Order for go-live: run 0005 in Supabase first, then merge to `main` (code reads fine without the columns, but saving a cafe in admin would fail until they exist).
+- Checks: 434 unit tests, 66 browser tests (4 new in `e2e/filters.spec.ts`, including a 360x520 phone proving Clear and Apply stay on screen), type-check, lint, both builds pass.
+
 ## Not done yet (ideas for later)
 - Small copies of each photo at upload (about 400px) for the list cards and map pins, which still download the full-size cover. Free, but needs a change to admin upload and a one-time re-save of existing photos (to be run by the owner only after telling them).
+- Price: typed boxes and − / + buttons next to the slider (not in the owner's design); "Open now" needs structured opening hours.
 - Existing photos re-uploaded for the new size and caching.
 - Items carried over from the launch records: custom domain, a second admin email, automatic comment cleanup, "suggest a feature" form, Google daily cap if it becomes adjustable.
 - Reminders for the owner: check `/admin/comments` every day or two; monthly delete pending/rejected comments older than 30 days (privacy promise); revisit Google cost limits before pressing Upgrade.

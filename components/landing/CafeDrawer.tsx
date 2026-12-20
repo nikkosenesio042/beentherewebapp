@@ -6,7 +6,9 @@ import { SearchField } from "@/components/ui/SearchField";
 import { SheetHandle } from "@/components/ui/SheetHandle";
 import { useScrollReveal } from "@/components/ui/useScrollReveal";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
+import { IconAdjustmentsHorizontal } from "@tabler/icons-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { activeCount, type Filters } from "@/lib/filters";
 import type { Cafe } from "@/lib/types";
 
 type Props = {
@@ -19,14 +21,19 @@ type Props = {
   onQuery: (query: string) => void;
   expanded: boolean;
   onToggle: (expanded: boolean) => void;
+  /** What the visitor has filtered by (price, tags). The Filters button and the Clear Filters button are phone-only. */
+  filters: Filters;
+  onOpenFilters: () => void;
+  onClearFilters: () => void;
   /** False until the map is on screen: the drawer stays out of sight, then eases in with everything else. */
   ready?: boolean;
 };
 
 // Bottom sheet below 768px, left sidebar panel from 768px up.
-export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQuery, expanded, onToggle, ready = true }: Props) {
+export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQuery, expanded, onToggle, filters, onOpenFilters, onClearFilters, ready = true }: Props) {
   const { ref: sheetRef, reveal, motion, toggle: toggleSheet, onTransitionEnd } = useSheetDrag<HTMLElement>({ expanded, onToggle, defaultPeek: 300, peekPadding: 16 });
   const scrollRef = useRef<HTMLDivElement>(null);
+  const filterCount = activeCount(filters);
   const listKey = cafes.map((c) => c.id).join();
   useScrollReveal(scrollRef, listKey);
 
@@ -57,15 +64,23 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-[max(16px,env(safe-area-inset-bottom))] max-md:pt-1 md:py-4">
         <SearchField value={query} onChange={onQuery} />
-        {cities.length > 0 && (
-          <div role="group" aria-label="Filter by city" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-            {cities.map((c) => (
-              <Chip key={c} selected={city === c} onClick={() => onCity(city === c ? null : c)}>
-                {c}
-              </Chip>
-            ))}
-          </div>
-        )}
+        <div role="group" aria-label="Filter by city" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+          <button
+            type="button"
+            onClick={onOpenFilters}
+            aria-label={filterCount > 0 ? `Filters, ${filterCount} applied` : "Filters"}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-body-small md:hidden ${filterCount > 0 ? "border-brand-green bg-brand-green text-white" : "border-neutral-500 bg-white text-neutral-800"}`}
+          >
+            <IconAdjustmentsHorizontal size={16} aria-hidden className={filterCount > 0 ? "text-white" : "text-orange-500"} />
+            Filters
+            {filterCount > 0 && <span aria-hidden className="flex size-5 items-center justify-center rounded-full bg-orange-500 text-[11px] font-semibold text-white">{filterCount}</span>}
+          </button>
+          {cities.map((c) => (
+            <Chip key={c} selected={city === c} onClick={() => onCity(city === c ? null : c)}>
+              {c}
+            </Chip>
+          ))}
+        </div>
         <div ref={scrollRef} data-sheet-scroll onScroll={(e) => {
             if (!saved.current.shown) return;
             const el = e.currentTarget;
@@ -76,7 +91,7 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
           }} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
           {totalCount === 0 && <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes yet. Check back soon!</p>}
           {totalCount > 0 && cafes.length === 0 && (
-            <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes match your search.</p>
+            <p role="status" className="py-6 text-center text-body text-neutral-500">No cafes match your search{filterCount > 0 ? " and filters" : ""}.</p>
           )}
           {cafes.map((cafe, i) => {
             const card = (
@@ -86,6 +101,11 @@ export function CafeDrawer({ cafes, totalCount, cities, city, onCity, query, onQ
             return i === anchorIndex ? <div key={cafe.id} data-peek-end>{card}</div> : <div key={cafe.id} className="contents">{card}</div>;
           })}
         </div>
+        {filterCount > 0 && (
+          <button type="button" onClick={onClearFilters} className="h-12 shrink-0 rounded-full border border-neutral-500 bg-white text-body font-semibold text-neutral-800 md:hidden">
+            Clear Filters ({filterCount})
+          </button>
+        )}
       </div>
     </section>
   );

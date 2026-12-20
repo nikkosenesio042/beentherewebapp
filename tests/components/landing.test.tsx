@@ -28,7 +28,7 @@ describe("LandingShell", () => {
   it("offers exactly one chip per city, newest city first", () => {
     render(<LandingShell cafes={cafes} mapsApiKey="" />);
     const group = screen.getByRole("group", { name: "Filter by city" });
-    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["Makati", "Manila"]);
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["Filters", "Makati", "Manila"]); // phone-only Filters button leads
   });
   it("filters the list when a city chip is selected and clears when pressed again", async () => {
     render(<LandingShell cafes={cafes} mapsApiKey="" />);

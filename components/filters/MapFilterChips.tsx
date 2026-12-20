@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { IconAdjustmentsHorizontal, IconChevronDown, IconChevronLeft, IconChevronRight, IconChevronUp, IconCurrencyPeso } from "@tabler/icons-react";
 import { formatPeso, LAST_STOP, NO_FILTERS, priceActive, PRICE_STOPS, TAG_GROUPS, toggleTag, type Filters } from "@/lib/filters";
 import { PriceRange } from "./PriceRange";
@@ -10,12 +10,11 @@ import { TagIcon } from "./TagIcon";
 type Props = { filters: Filters; onChange: (f: Filters) => void; matches: number };
 
 const CARD_WIDTH = 300;
-const FADE = 32; // px of fade where chips are cut off by the edge of the row
-const fadeMask = (left: boolean, right: boolean) =>
-  left || right
-    ? `linear-gradient(to right, ${left ? `transparent 0, #000 ${FADE}px` : "#000 0"}, ${right ? `#000 calc(100% - ${FADE}px), transparent 100%` : "#000 100%"})`
-    : undefined;
-const arrowClass = "pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-neutral-800 shadow-[0_2px_8px_rgba(0,0,0,0.16)]";
+const FADE = 48; // px: how far the fade reaches in from an edge where chips are cut off (a bit more than an arrow, so chips melt under it)
+// The fades grow with the scroll position (see update below), so they never pop in or out.
+const FADE_MASK = "linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%)";
+// The arrows float over the ends of the row (they never take its space, so the chips never jump when one appears).
+const arrowClass = "pointer-events-auto absolute top-0 flex size-10 items-center justify-center rounded-full bg-white text-neutral-800 shadow-[0_2px_8px_rgba(0,0,0,0.16)] transition-[opacity,visibility] duration-200 motion-reduce:transition-none";
 
 /**
  * Web (md and up): chips floating on the map, in ONE row. When the screen is too tight for all of them they scroll
@@ -42,8 +41,11 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
   const update = () => {
     const el = scroller.current;
     if (!el) return;
+    const room = el.scrollWidth - el.clientWidth;
+    el.style.setProperty("--fl", `${Math.round(Math.min(FADE, Math.max(0, el.scrollLeft)))}px`);
+    el.style.setProperty("--fr", `${Math.round(Math.min(FADE, Math.max(0, room - el.scrollLeft)))}px`);
     const left = el.scrollLeft > 1;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    const right = el.scrollLeft < room - 1;
     setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
   };
   useLayoutEffect(update);
@@ -93,13 +95,8 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
 
   return (
     <div ref={root} className="pointer-events-none absolute left-[488px] right-4 top-4 z-10 hidden md:block">
-      <div className="flex items-start gap-2">
-        {more.left && (
-          <button type="button" aria-label="Scroll filters left" onClick={() => scrollBy(-1)} className={arrowClass}>
-            <IconChevronLeft size={18} aria-hidden />
-          </button>
-        )}
-        <div ref={scroller} data-chip-scroll style={{ maskImage: fadeMask(more.left, more.right), WebkitMaskImage: fadeMask(more.left, more.right) }} onScroll={() => { update(); if (open && !settling.current) setOpen(null); }} className="-my-2 flex min-w-0 items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="relative">
+        <div ref={scroller} data-chip-scroll style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK, "--fl": "0px", "--fr": "0px" } as CSSProperties} onScroll={() => { update(); if (open && !settling.current) setOpen(null); }} className="-my-2 flex items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {chips.map((c) => {
             const isOpen = open === c.id;
             const on = c.count > 0;
@@ -122,11 +119,12 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
             </button>
           )}
         </div>
-        {more.right && (
-          <button type="button" aria-label="Scroll filters right" onClick={() => scrollBy(1)} className={arrowClass}>
-            <IconChevronRight size={18} aria-hidden />
-          </button>
-        )}
+        <button type="button" aria-label="Scroll filters left" onClick={() => scrollBy(-1)} className={`${arrowClass} left-0 ${more.left ? "opacity-100" : "invisible opacity-0"}`}>
+          <IconChevronLeft size={18} aria-hidden />
+        </button>
+        <button type="button" aria-label="Scroll filters right" onClick={() => scrollBy(1)} className={`${arrowClass} right-0 ${more.right ? "opacity-100" : "invisible opacity-0"}`}>
+          <IconChevronRight size={18} aria-hidden />
+        </button>
       </div>
 
       {current && (

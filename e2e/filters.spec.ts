@@ -79,19 +79,57 @@ test.describe("filters on the web", () => {
   });
 });
 
-test.describe("filters on the web: cards stay on screen", () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
-  test("every chip's card fits inside the window, and the chips keep clear of the map's own controls", async ({ page }) => {
+const NAMES = ["Price range", "Work", "Open", "Comfort", "Good for", "Food", "Payment"];
+const left = (page: Page) => page.getByRole("button", { name: "Scroll filters left" });
+const right = (page: Page) => page.getByRole("button", { name: "Scroll filters right" });
+
+test.describe("filters on the web: a tight screen scrolls the chips sideways, like Google Maps", () => {
+  test("wide screen: one row, no arrows", async ({ page }) => {
+    await page.setViewportSize({ width: 1700, height: 800 });
     await ready(page);
-    for (const n of ["Price range", "Work", "Open", "Comfort", "Good for", "Food", "Payment"]) {
+    await expect(left(page)).toBeHidden();
+    await expect(right(page)).toBeHidden();
+  });
+
+  test("tight screen: still one row, with a right arrow that scrolls, then a left arrow", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await ready(page);
+    const ys = new Set<number>();
+    for (const n of NAMES) ys.add(Math.round((await page.getByRole("button", { name: n, exact: true }).boundingBox())!.y));
+    expect(ys.size, "all chips on one row").toBe(1);
+    await expect(left(page)).toBeHidden();
+    await expect(right(page)).toBeVisible();
+    await right(page).click();
+    await expect(left(page)).toBeVisible();
+    for (let i = 0; i < 4; i++) if (await right(page).isVisible()) await right(page).click();
+    await expect(right(page)).toBeHidden(); // reached the end
+    await left(page).click();
+    await expect(right(page)).toBeVisible();
+  });
+
+  test("every chip's card fits inside the window, even the ones scrolled in from the side", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await ready(page);
+    for (const n of NAMES) {
       const chip = page.getByRole("button", { name: n, exact: true });
       await chip.click();
-      const card = (await page.getByRole("group", { name: n === "Price range" ? "Price range" : n }).last().boundingBox())!;
+      const card = (await page.getByRole("group", { name: n }).last().boundingBox())!;
       expect(card.x, n).toBeGreaterThanOrEqual(0);
-      expect(card.x + card.width, n).toBeLessThanOrEqual(1280);
+      expect(card.x + card.width, n).toBeLessThanOrEqual(1100);
       const c = (await chip.boundingBox())!;
-      expect(c.x + c.width, n).toBeLessThanOrEqual(1280 - 160);
+      expect(c.x, n).toBeGreaterThanOrEqual(488 - 1);
+      expect(c.x + c.width, n).toBeLessThanOrEqual(1100);
+      await expect(page.getByRole("group", { name: n })).toBeVisible();
       await chip.click();
     }
+  });
+
+  test("picking a tag in a card that was scrolled into view applies it", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await ready(page);
+    const all = await cardCount(page);
+    await page.getByRole("button", { name: "Payment", exact: true }).click();
+    await page.getByRole("group", { name: "Payment" }).getByRole("button", { name: "Maya" }).click();
+    await expect.poll(() => cardCount(page)).toBeLessThan(all);
   });
 });

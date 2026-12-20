@@ -316,20 +316,31 @@ describe("CafeDetails comment flow", () => {
   });
 });
 
-describe("CafeDetails price and tags", () => {
-  it("shows the price per person and the tags, in list order", () => {
+describe("CafeDetails good-to-know tags", () => {
+  const MANY = ["wifi", "sockets", "work-friendly", "quiet", "open-24h", "open-late", "air-conditioned", "pet-friendly"];
+  it("does not show the price on the cafe page", () => {
     render(<CafeDetails cafe={makeCafe({ priceMin: 300, priceMax: 500, tags: ["pet-friendly", "wifi"] })} comments={[]} glimpse="" />);
-    expect(screen.getByText("₱300 – ₱500")).toBeInTheDocument();
-    expect(screen.getByText(/per person/)).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Good to know" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Free Wi-Fi", "Pet-friendly"]);
-  });
-  it("shows a single price when lowest and highest are the same, and an open-ended top as 4,000+ is not needed", () => {
-    render(<CafeDetails cafe={makeCafe({ priceMin: 350, priceMax: 350 })} comments={[]} glimpse="" />);
-    expect(screen.getByText("₱350")).toBeInTheDocument();
-  });
-  it("shows neither when the cafe has none", () => {
-    render(<CafeDetails cafe={makeCafe()} comments={[]} glimpse="" />);
     expect(screen.queryByText(/per person/)).toBeNull();
+    expect(screen.queryByText("₱300 – ₱500")).toBeNull();
+  });
+  it("shows a few tags in list order with no toggle", () => {
+    render(<CafeDetails cafe={makeCafe({ tags: ["pet-friendly", "wifi"] })} comments={[]} glimpse="" />);
+    expect(within(screen.getByRole("list", { name: "Good to know" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Free Wi-Fi", "Pet-friendly"]);
+    expect(screen.queryByRole("button", { name: /Good to know/ })).toBeNull();
+  });
+  it("shows six tags first, and all of them once opened", async () => {
+    render(<CafeDetails cafe={makeCafe({ tags: MANY })} comments={[]} glimpse="" />);
+    const toggle = screen.getByRole("button", { name: /Good to know/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(within(screen.getByRole("list", { name: "Good to know" })).getAllByRole("listitem")).toHaveLength(6);
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(screen.getByRole("list", { name: "Good to know" })).getAllByRole("listitem")).toHaveLength(8);
+    await userEvent.click(toggle);
+    expect(within(screen.getByRole("list", { name: "Good to know" })).getAllByRole("listitem")).toHaveLength(6);
+  });
+  it("shows nothing when the cafe has no tags", () => {
+    render(<CafeDetails cafe={makeCafe()} comments={[]} glimpse="" />);
     expect(screen.queryByRole("list", { name: "Good to know" })).toBeNull();
   });
 });

@@ -117,6 +117,11 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Items carried over from the launch records: custom domain, a second admin email, automatic comment cleanup, "suggest a feature" form, Google daily cap if it becomes adjustable.
 - Reminders for the owner: check `/admin/comments` every day or two; monthly delete pending/rejected comments older than 30 days (privacy promise); revisit Google cost limits before pressing Upgrade.
 
+## Where things stand (end of 20 Dec session)
+- Everything above is on `main` and live (last commit `5470f4d`); the owner confirmed all updates are applied. Filters are on in production (`NEXT_PUBLIC_FILTERS_ENABLED=true` in Vercel); migrations 0001 to 0006 and the 38-cafe data SQL are run.
+- Final counts: 453 unit tests, 86 browser tests, type-check, lint, both builds pass.
+- Next time, ideas still open: owner's final desktop design for the filter chips; small cover copies for cards and pins; re-upload photos; custom domain; second admin email; comment auto-cleanup; typed price boxes; "Open now" (needs structured hours).
+
 ## Checks at the end of this round
 401 unit tests, 58 browser tests (at the end of this round; 360 and 48 before the splash screen), type-check, lint, and both builds (with and without Supabase variables) all pass. New browser checks: the nav, drawer and pins start within 120ms of each other; the drawer still opens after the entrance; nothing moves for reduced motion. The real Google map behaviour could only be confirmed by the owner on the live site (this environment cannot reach it).
 

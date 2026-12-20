@@ -105,10 +105,17 @@ test.describe("filters on the web: a tight screen scrolls the chips sideways, li
     await expect(right(page)).toBeVisible();
     const start = (await rowBox(page))!;
     expect(await fades(page)).toEqual({ left: 0, right: 48 }); // fades out on the right only
+    // The arrows line up with the chips: same vertical centre, same height.
+    const mid = async (loc: ReturnType<Page["locator"]>) => { const b = (await loc.boundingBox())!; return { c: b.y + b.height / 2, h: b.height }; };
+    const chipBox = await mid(page.getByRole("button", { name: "Work", exact: true }));
+    const rightBox = await mid(right(page));
+    expect(rightBox.c).toBeCloseTo(chipBox.c, 0);
+    expect(rightBox.h).toBeCloseTo(chipBox.h, 0);
     await right(page).click();
     await expect(left(page)).toBeVisible();
     await page.locator("[data-chip-scroll]").evaluate((el) => { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; }); // halfway: cut off on both sides
     await expect.poll(() => fades(page)).toEqual({ left: 48, right: 48 });
+    expect((await mid(left(page))).c).toBeCloseTo(chipBox.c, 0);
     await page.locator("[data-chip-scroll]").evaluate((el) => { el.scrollLeft = 10; }); // just started: the fade grows with the scroll, it does not pop in
     await expect.poll(() => fades(page)).toEqual({ left: 10, right: 48 });
     await page.locator("[data-chip-scroll]").evaluate((el) => { el.scrollLeft = el.scrollWidth; }); // all the way to the end

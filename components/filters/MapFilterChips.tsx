@@ -14,7 +14,7 @@ const FADE = 48; // px: how far the fade reaches in from an edge where chips are
 // The fades grow with the scroll position (see update below), so they never pop in or out.
 const FADE_MASK = "linear-gradient(to right, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%)";
 // The arrows float over the ends of the row (they never take its space, so the chips never jump when one appears).
-const arrowClass = "pointer-events-auto absolute top-0 flex size-10 items-center justify-center rounded-full bg-white text-neutral-800 shadow-[0_2px_8px_rgba(0,0,0,0.16)] transition-[opacity,visibility] duration-200 motion-reduce:transition-none";
+const arrowClass = "pointer-events-auto absolute top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-neutral-800 shadow-[0_2px_8px_rgba(0,0,0,0.16)] transition-[opacity,visibility] duration-200 motion-reduce:transition-none";
 
 /**
  * Web (md and up): chips floating on the map, in ONE row. When the screen is too tight for all of them they scroll

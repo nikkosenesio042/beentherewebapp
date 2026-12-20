@@ -57,38 +57,34 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  // Where an arrow click is heading: the very end of the row, or a place on it. Some browsers (Safari) stop a smooth
-  // scroll part-way, which left the visitor needing a second click, so once the row has stopped we finish the move.
-  const goal = useRef<{ edge: 1 | -1 } | { at: number } | null>(null);
-  const settleTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
-
-  function settle(tries: number) {
-    window.clearTimeout(settleTimer.current);
-    settleTimer.current = window.setTimeout(() => {
-      const el = scroller.current;
-      const g = goal.current;
-      if (!el || !g) return;
-      const max = Math.max(0, el.scrollWidth - el.clientWidth);
-      const to = "edge" in g ? (g.edge > 0 ? max : 0) : Math.min(max, Math.max(0, g.at));
-      if (Math.abs(el.scrollLeft - to) <= 1 || tries <= 0) { goal.current = null; return; }
-      el.scrollTo({ left: to, behavior: "auto" }); // the last bit jumps (it is short) so nothing can cut it off again
-      settle(tries - 1);
-    }, 160);
-  }
+  // Arrow clicks glide the row with our own frame-by-frame animation, not the browser's smooth scrolling (Safari
+  // can stall that part-way, which looked like a flick). Touching, wheeling or pressing the row stops the glide.
+  const glide = useRef<number | undefined>(undefined);
+  const stopGlide = () => { if (glide.current !== undefined) { cancelAnimationFrame(glide.current); glide.current = undefined; } };
+  useEffect(() => stopGlide, []);
 
   function scrollBy(dir: 1 | -1) {
     const el = scroller.current;
     if (!el) return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    stopGlide();
+    const max = () => Math.max(0, el.scrollWidth - el.clientWidth);
     // One page at a time, but when what is left is not much more than a page (the usual case, even with filters
     // applied and "Clear all" added), one click goes all the way to the end.
-    const room = dir > 0 ? el.scrollWidth - el.clientWidth - el.scrollLeft : el.scrollLeft;
+    const room = dir > 0 ? max() - el.scrollLeft : el.scrollLeft;
     const toEdge = room <= el.clientWidth * 1.5;
-    const step = toEdge ? room : Math.max(160, el.clientWidth * 0.9);
-    goal.current = toEdge ? { edge: dir } : { at: el.scrollLeft + dir * step };
-    el.scrollBy({ left: dir * step, behavior: reduced ? "auto" : "smooth" });
-    settle(3);
+    const from = el.scrollLeft;
+    const aim = () => (toEdge ? (dir > 0 ? max() : 0) : Math.min(max(), Math.max(0, from + dir * Math.max(160, el.clientWidth * 0.9))));
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) { el.scrollLeft = aim(); return; }
+    const duration = Math.min(600, 280 + Math.abs(aim() - from) * 0.4);
+    const t0 = performance.now();
+    const frame = (now: number) => {
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - (1 - p) ** 3; // fast start, gentle stop
+      el.scrollLeft = from + (aim() - from) * eased;
+      glide.current = p < 1 ? requestAnimationFrame(frame) : undefined;
+    };
+    glide.current = requestAnimationFrame(frame);
   }
 
   function toggle(id: string, button: HTMLElement) {
@@ -119,7 +115,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
   return (
     <div ref={root} className="pointer-events-none absolute left-[488px] right-4 top-4 z-10 hidden md:block">
       <div className="relative">
-        <div ref={scroller} data-chip-scroll style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK, "--fl": "0px", "--fr": "0px" } as CSSProperties} onScroll={() => { update(); if (goal.current) settle(3); if (open && !settling.current) setOpen(null); }} onWheel={() => { goal.current = null; }} onTouchStart={() => { goal.current = null; }} onPointerDown={() => { goal.current = null; }} className="-my-2 flex items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={scroller} data-chip-scroll style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK, "--fl": "0px", "--fr": "0px" } as CSSProperties} onScroll={() => { update(); if (open && !settling.current) setOpen(null); }} onWheel={stopGlide} onTouchStart={stopGlide} onPointerDown={stopGlide} className="-my-2 flex items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {chips.map((c) => {
             const isOpen = open === c.id;
             const on = c.count > 0;

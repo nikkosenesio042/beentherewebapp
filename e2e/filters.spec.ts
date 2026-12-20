@@ -173,19 +173,44 @@ test.describe("filters on the web: a tight screen scrolls the chips sideways, li
     await expect(left(page)).toBeHidden();
   });
 
-  test("one click reaches the end even when the browser cuts the smooth scroll short (as Safari can)", async ({ page }) => {
+  test("an arrow click does not rely on the browser's own smooth scrolling (Safari stalls it), and still reaches the end in one click", async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 800 });
     await ready(page);
     await page.evaluate(() => {
-      const real = Element.prototype.scrollBy;
-      // Pretend the browser only completes 70% of each requested move.
-      Element.prototype.scrollBy = function (this: Element, opts?: ScrollToOptions) {
-        (real as (o: ScrollToOptions) => void).call(this, { ...opts, left: (opts?.left ?? 0) * 0.7, behavior: "auto" });
-      } as typeof Element.prototype.scrollBy;
+      // The browser's programmatic scrolling does nothing at all.
+      Element.prototype.scrollBy = () => {};
+      Element.prototype.scrollTo = () => {};
     });
     await right(page).click();
     await expect(right(page)).toBeHidden(); // still the end of the row, after ONE click
     await left(page).click();
     await expect(left(page)).toBeHidden(); // and one click back to the start
+  });
+
+  test.describe("with motion on", () => {
+    test.use({ reducedMotion: "no-preference" });
+    test("the arrow glides: many small steps, never backwards, no single big jump, ending exactly at the end", async ({ page }) => {
+      await page.setViewportSize({ width: 1100, height: 800 });
+      await ready(page);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => {
+        const el = document.querySelector("[data-chip-scroll]")!;
+        const w = window as unknown as { __xs: number[] };
+        w.__xs = [];
+        const tick = () => { w.__xs.push(el.scrollLeft); requestAnimationFrame(tick); };
+        tick();
+      });
+      await right(page).click();
+      await page.waitForTimeout(900);
+      const xs = await page.evaluate(() => (window as unknown as { __xs: number[] }).__xs);
+      const room = await page.locator("[data-chip-scroll]").evaluate((el) => el.scrollWidth - el.clientWidth);
+      const moving = xs.filter((x, i) => i === 0 || x !== xs[i - 1]);
+      expect(moving.length, "more than a couple of frames of motion").toBeGreaterThan(6);
+      for (let i = 1; i < xs.length; i++) expect(xs[i]).toBeGreaterThanOrEqual(xs[i - 1] - 0.01); // never backwards
+      let biggest = 0;
+      for (let i = 1; i < xs.length; i++) biggest = Math.max(biggest, xs[i] - xs[i - 1]);
+      expect(biggest, "largest single-frame step").toBeLessThan(room * 0.35);
+      expect(xs[xs.length - 1]).toBeCloseTo(room, 0);
+    });
   });
 });

@@ -35,7 +35,7 @@ export function GoodToKnow({ tags }: { tags: string[] }) {
       )}
       <ul id={id} aria-label="Good to know" className="flex flex-wrap gap-2">
         {shown.map((t) => (
-          <li key={t.id} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-neutral-500 px-3 text-body-small text-neutral-800">
+          <li key={t.id} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-neutral-500 bg-white px-3 text-body-small text-neutral-800">
             <TagIcon name={t.icon} size={16} className="text-orange-500" />
             {t.label}
           </li>

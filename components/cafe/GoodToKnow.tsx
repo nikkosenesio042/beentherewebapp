@@ -16,11 +16,16 @@ export function GoodToKnow({ tags }: { tags: string[] }) {
   const collapsible = list.length > FIRST;
   const shown = collapsible && !open ? list.slice(0, FIRST) : list;
   return (
-    <section className="mb-3">
+    // The whole grey frame toggles (the heading button stays the keyboard and screen-reader control).
+    <section
+      data-testid="good-to-know"
+      onClick={collapsible ? () => setOpen((o) => !o) : undefined}
+      className={`mb-3 rounded-2xl bg-neutral-50 p-3 ${collapsible ? "cursor-pointer" : ""}`}
+    >
       {collapsible ? (
         <button
-          type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
-          className={`mb-3 flex w-full items-center justify-between py-1 text-left text-h2 ${open ? "text-orange-700" : "text-neutral-800"}`}
+          type="button" aria-expanded={open} aria-controls={id} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
+          className={`mb-3 flex w-full cursor-pointer items-center justify-between py-1 text-left text-h2 ${open ? "text-orange-700" : "text-neutral-800"}`}
         >
           Good to know
           {open ? <IconChevronUp size={20} className="text-orange-500" aria-hidden /> : <IconChevronDown size={20} className="text-orange-500" aria-hidden />}

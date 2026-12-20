@@ -339,6 +339,14 @@ describe("CafeDetails good-to-know tags", () => {
     await userEvent.click(toggle);
     expect(within(screen.getByRole("list", { name: "Good to know" })).getAllByRole("listitem")).toHaveLength(6);
   });
+  it("opens from anywhere on the grey frame, not only the heading", async () => {
+    render(<CafeDetails cafe={makeCafe({ tags: MANY })} comments={[]} glimpse="" />);
+    const toggle = screen.getByRole("button", { name: /Good to know/ });
+    await userEvent.click(screen.getByText("Quiet")); // a tag inside the frame
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(screen.getByTestId("good-to-know")); // the frame itself
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
   it("shows nothing when the cafe has no tags", () => {
     render(<CafeDetails cafe={makeCafe()} comments={[]} glimpse="" />);
     expect(screen.queryByRole("list", { name: "Good to know" })).toBeNull();

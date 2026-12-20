@@ -64,16 +64,27 @@ describe("price per person and tags", () => {
     const r = validateCafeInput(base(over));
     return r.ok ? r.value : null;
   };
-  it("a blank price means not set", () => {
-    expect(ok({ pricePerPerson: "" })?.pricePerPerson).toBeNull();
-    expect(ok({})?.pricePerPerson).toBeNull();
+  it("blank prices mean not set", () => {
+    expect(ok({ priceMin: "", priceMax: "" })).toMatchObject({ priceMin: null, priceMax: null });
+    expect(ok({})).toMatchObject({ priceMin: null, priceMax: null });
   });
-  it("accepts whole pesos, with spaces, commas or a peso sign", () => {
-    expect(ok({ pricePerPerson: "350" })?.pricePerPerson).toBe(350);
-    expect(ok({ pricePerPerson: " ₱1,250 " })?.pricePerPerson).toBe(1250);
+  it("accepts a lowest and a highest price in whole pesos, with spaces, commas or a peso sign", () => {
+    expect(ok({ priceMin: "300", priceMax: "500" })).toMatchObject({ priceMin: 300, priceMax: 500 });
+    expect(ok({ priceMin: " ₱1,250 ", priceMax: "₱2,000" })).toMatchObject({ priceMin: 1250, priceMax: 2000 });
+    expect(ok({ priceMin: "400", priceMax: "400" })).toMatchObject({ priceMin: 400, priceMax: 400 });
+  });
+  it("one price alone is used for both ends", () => {
+    expect(ok({ priceMin: "350", priceMax: "" })).toMatchObject({ priceMin: 350, priceMax: 350 });
+    expect(ok({ priceMin: "", priceMax: "350" })).toMatchObject({ priceMin: 350, priceMax: 350 });
   });
   it("rejects a price that is not a whole number from 1 to 100,000", () => {
-    for (const bad of ["abc", "-5", "0", "12.5", "100001", "1e3"]) expect(errs({ pricePerPerson: bad }).pricePerPerson, bad).toBeTruthy();
+    for (const bad of ["abc", "-5", "0", "12.5", "100001", "1e3"]) {
+      expect(errs({ priceMin: bad }).priceMin, bad).toBeTruthy();
+      expect(errs({ priceMax: bad }).priceMax, bad).toBeTruthy();
+    }
+  });
+  it("rejects a highest price below the lowest", () => {
+    expect(errs({ priceMin: "500", priceMax: "300" }).priceMax).toMatch(/at least/i);
   });
   it("keeps only known tags, once each", () => {
     expect(ok({ tags: ["quiet", "wifi", "wifi", "made-up"] })?.tags).toEqual(["wifi", "quiet"]);

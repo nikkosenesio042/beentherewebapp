@@ -21,7 +21,9 @@ export interface CafeInput {
   tiktokReelUrl: string;
   instagramReelUrl: string;
   /** Typical total spend per person in pesos, as typed. Blank = not set. */
-  pricePerPerson?: string;
+  /** Lowest and highest typical spend per person, as typed. One alone is used for both. */
+  priceMin?: string;
+  priceMax?: string;
   /** Filter tags (ids from lib/filters). Unknown ones are dropped. */
   tags?: string[];
   descriptionHtml: string;
@@ -30,9 +32,9 @@ export interface CafeInput {
   coverIndex: number;
 }
 
-export type CafeField = "name" | "address" | "city" | "lat" | "lng" | "slug" | "tiktokReelUrl" | "instagramReelUrl" | "images" | "coverIndex" | "pricePerPerson";
-export type ValidCafe = Omit<CafeInput, "tiktokReelUrl" | "instagramReelUrl" | "pricePerPerson" | "tags"> & {
-  tiktokReelUrl: string | null; instagramReelUrl: string | null; pricePerPerson: number | null; tags: TagId[];
+export type CafeField = "name" | "address" | "city" | "lat" | "lng" | "slug" | "tiktokReelUrl" | "instagramReelUrl" | "images" | "coverIndex" | "priceMin" | "priceMax";
+export type ValidCafe = Omit<CafeInput, "tiktokReelUrl" | "instagramReelUrl" | "priceMin" | "priceMax" | "tags"> & {
+  tiktokReelUrl: string | null; instagramReelUrl: string | null; priceMin: number | null; priceMax: number | null; tags: TagId[];
 };
 
 export function validateCafeInput(input: CafeInput, opts: { publish?: boolean } = {}): { ok: true; value: ValidCafe } | { ok: false; errors: Partial<Record<CafeField, string>> } {
@@ -65,19 +67,25 @@ export function validateCafeInput(input: CafeInput, opts: { publish?: boolean } 
   const tiktokReelUrl = reel(input.tiktokReelUrl, "tiktok", "tiktokReelUrl");
   const instagramReelUrl = reel(input.instagramReelUrl, "instagram", "instagramReelUrl");
 
-  let pricePerPerson: number | null = null;
-  const priceText = (input.pricePerPerson ?? "").replace(/[₱,\s]/g, "");
-  if (priceText) {
-    const n = /^\d+$/.test(priceText) ? Number(priceText) : NaN;
-    if (!Number.isInteger(n) || n < 1 || n > 100000) errors.pricePerPerson = "Use a whole number of pesos, like 350.";
-    else pricePerPerson = n;
-  }
+  const price = (raw: string | undefined, field: "priceMin" | "priceMax"): number | null => {
+    const text = (raw ?? "").replace(/[₱,\s]/g, "");
+    if (!text) return null;
+    const n = /^\d+$/.test(text) ? Number(text) : NaN;
+    if (!Number.isInteger(n) || n < 1 || n > 100000) { errors[field] = "Use a whole number of pesos, like 350."; return null; }
+    return n;
+  };
+  const lowest = price(input.priceMin, "priceMin");
+  const highest = price(input.priceMax, "priceMax");
+  if (lowest !== null && highest !== null && highest < lowest) errors.priceMax = "The highest price must be at least the lowest price.";
+  // One price alone is used for both ends.
+  const priceMin = lowest ?? highest;
+  const priceMax = highest ?? lowest;
 
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
     value: {
-      ...input, name, address, city, tiktokReelUrl, instagramReelUrl, pricePerPerson, tags: cleanTags(input.tags),
+      ...input, name, address, city, tiktokReelUrl, instagramReelUrl, priceMin, priceMax, tags: cleanTags(input.tags),
       instagramHandle: input.instagramHandle.trim().replace(/^@+/, "").replace(/\s+/g, ""),
       openingHours: input.openingHours.trim(),
     },

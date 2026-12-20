@@ -10,7 +10,7 @@ export interface CafeRow {
   id: string; slug: string; name: string; address: string; city: string; lat: number; lng: number;
   opening_hours: string; instagram_handle: string; description_html: string;
   tiktok_reel_url?: string | null; instagram_reel_url?: string | null; sort_order?: number | null;
-  price_per_person?: number | null; tags?: string[] | null;
+  price_per_person?: number | null; price_min?: number | null; price_max?: number | null; tags?: string[] | null;
   status: "draft" | "published"; published_at: string | null; cafe_images: ImageRow[] | null;
 }
 export interface CommentRow { id: string; cafe_id: string; nickname: string; body: string; status: string; ip_hash?: string | null; created_at: string }
@@ -32,7 +32,7 @@ export function rowToCafe(row: CafeRow, supabaseUrl: string): Cafe {
     id: row.id, slug: row.slug, name: row.name, address: row.address, city: row.city, lat: row.lat, lng: row.lng,
     openingHours: row.opening_hours, instagramHandle: row.instagram_handle, descriptionHtml: row.description_html,
     tiktokReelUrl: row.tiktok_reel_url || null, instagramReelUrl: row.instagram_reel_url || null, sortOrder: row.sort_order ?? null,
-    pricePerPerson: row.price_per_person ?? null, tags: cleanTags(row.tags),
+    priceMin: row.price_min ?? row.price_per_person ?? null, priceMax: row.price_max ?? row.price_per_person ?? null, tags: cleanTags(row.tags),
     images, coverImageUrl: cover?.url ?? FALLBACK_COVER, status: row.status, publishedAt: row.published_at,
   };
 }

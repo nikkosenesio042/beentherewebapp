@@ -89,12 +89,14 @@ describe("admin cafe actions", () => {
     expect(db.cafe_images.map((i) => i.position)).toEqual([0, 1, 2, 3, 4]);
     expect(db.cafe_images.filter((i) => i.is_cover).map((i) => i.path)).toEqual(["c/3.webp"]);
   });
-  it("saves the price per person and the tags (as clean ids), or nothing when blank", async () => {
-    await saveCafe(input({ pricePerPerson: "350", tags: ["wifi", "bogus", "sockets"] }));
-    expect(db.cafes[0].price_per_person).toBe(350);
+  it("saves the price range and the tags (as clean ids), or nothing when blank", async () => {
+    await saveCafe(input({ priceMin: "300", priceMax: "500", tags: ["wifi", "bogus", "sockets"] }));
+    expect(db.cafes[0].price_min).toBe(300);
+    expect(db.cafes[0].price_max).toBe(500);
     expect(db.cafes[0].tags).toEqual(["wifi", "sockets"]);
-    await saveCafe(input({ id: String(db.cafes[0].id), pricePerPerson: "" }));
-    expect(db.cafes[0].price_per_person).toBeNull();
+    await saveCafe(input({ id: String(db.cafes[0].id), priceMin: "", priceMax: "" }));
+    expect(db.cafes[0].price_min).toBeNull();
+    expect(db.cafes[0].price_max).toBeNull();
   });
   it("never sends published_at (the database stamps it once, on first publish)", async () => {
     await saveCafe(input());

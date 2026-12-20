@@ -11,7 +11,7 @@ import { SheetHandle } from "@/components/ui/SheetHandle";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
 import { TagIcon } from "@/components/filters/TagIcon";
 import { filtersEnabled } from "@/lib/featureFlags";
-import { ALL_TAGS, formatPeso } from "@/lib/filters";
+import { ALL_TAGS, cafePriceRange, formatPriceRange } from "@/lib/filters";
 import { directionsUrl } from "@/lib/urls";
 import { hardNavigate } from "@/lib/hardNavigate";
 import { validateComment } from "@/lib/validation";
@@ -157,8 +157,8 @@ export function CafeDetails({ cafe, comments, glimpse }: Props) {
                   <InfoRow icon="/icons/clock.webp">{cafe.openingHours}</InfoRow>
                   <InfoRow icon="/icons/social.webp">{cafe.instagramHandle}</InfoRow>
                 </div>
-                {filtersEnabled() && cafe.pricePerPerson != null && (
-                  <p className="mb-3 text-body text-neutral-800"><span className="font-semibold">{formatPeso(cafe.pricePerPerson).replace(".00", "")}</span> per person</p>
+                {filtersEnabled() && cafePriceRange(cafe) && (
+                  <p className="mb-3 text-body text-neutral-800"><span className="font-semibold">{formatPriceRange(cafePriceRange(cafe)!)}</span> per person</p>
                 )}
                 {filtersEnabled() && cafe.tags.length > 0 && (
                   <ul aria-label="Good to know" className="mb-3 flex flex-wrap gap-2">

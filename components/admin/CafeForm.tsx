@@ -13,13 +13,13 @@ import { RichTextEditor } from "./RichTextEditor";
 export type CafeFormInitial = {
   id?: string; slug: string; name: string; address: string; city: string; lat: string; lng: string;
   openingHours: string; instagramHandle: string; tiktokReelUrl: string; instagramReelUrl: string;
-  pricePerPerson?: string; tags?: string[];
+  priceMin?: string; priceMax?: string; tags?: string[];
   descriptionHtml: string; photos: Photo[]; coverIndex: number; published: boolean;
 };
 
 export const EMPTY_CAFE: CafeFormInitial = {
   slug: "", name: "", address: "", city: "", lat: "", lng: "", openingHours: "", instagramHandle: "",
-  tiktokReelUrl: "", instagramReelUrl: "", pricePerPerson: "", tags: [], descriptionHtml: "", photos: [], coverIndex: 0, published: false,
+  tiktokReelUrl: "", instagramReelUrl: "", priceMin: "", priceMax: "", tags: [], descriptionHtml: "", photos: [], coverIndex: 0, published: false,
 };
 
 const input =
@@ -52,7 +52,7 @@ export function CafeForm({ initial }: { initial: CafeFormInitial }) {
       id: f.id, slug: f.slug, name: f.name, address: f.address, city: f.city,
       lat: f.lat.trim() === "" ? NaN : Number(f.lat), lng: f.lng.trim() === "" ? NaN : Number(f.lng),
       openingHours: f.openingHours, instagramHandle: f.instagramHandle, tiktokReelUrl: f.tiktokReelUrl, instagramReelUrl: f.instagramReelUrl,
-      pricePerPerson: f.pricePerPerson ?? "", tags: f.tags ?? [],
+      priceMin: f.priceMin ?? "", priceMax: f.priceMax ?? "", tags: f.tags ?? [],
       descriptionHtml: f.descriptionHtml, images: f.photos, coverIndex: f.coverIndex,
     };
     const checked = validateCafeInput(data, { publish: f.published });
@@ -117,9 +117,12 @@ export function CafeForm({ initial }: { initial: CafeFormInitial }) {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-h2 text-neutral-800">Price and good to know</h2>
-        <div className="md:w-1/2">
-          <Field label="Typical spend per person (₱)" hint="Drink plus food, per person, in whole pesos (for example 350). Leave it blank if you are not sure: the cafe is then never hidden by the price filter." error={errors.pricePerPerson}>
-            <input className={input} inputMode="numeric" placeholder="350" {...text("pricePerPerson")} />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Lowest typical spend per person (₱)" hint="Drink plus food, per person, in whole pesos (for example 300). Leave both boxes blank if you are not sure: the cafe is then never hidden by the price filter." error={errors.priceMin}>
+            <input className={input} inputMode="numeric" placeholder="300" {...text("priceMin")} />
+          </Field>
+          <Field label="Highest typical spend per person (₱)" hint="For example 500. If every visit costs about the same, fill in only one box." error={errors.priceMax}>
+            <input className={input} inputMode="numeric" placeholder="500" {...text("priceMax")} />
           </Field>
         </div>
         {TAG_GROUPS.map((g) => (

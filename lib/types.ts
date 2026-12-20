@@ -25,7 +25,9 @@ export interface Cafe {
   /** Position the owners gave this cafe in the list (0 = first). null = never arranged: shown first, newest first. */
   sortOrder: number | null;
   /** Typical total spend per person in pesos (drink plus food). null = owners have not set it yet. */
-  pricePerPerson: number | null;
+  /** Typical spend per person, lowest and highest, in pesos (both null when not set; one alone counts as both). */
+  priceMin: number | null;
+  priceMax: number | null;
   /** Ids from lib/filters (TAG_GROUPS). */
   tags: string[];
   descriptionHtml: string;

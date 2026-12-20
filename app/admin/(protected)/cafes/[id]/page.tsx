@@ -18,7 +18,7 @@ export default async function EditCafe({ params }: PageProps<"/admin/cafes/[id]"
     id: row.id, slug: row.slug, name: row.name, address: row.address, city: row.city,
     lat: String(row.lat), lng: String(row.lng), openingHours: row.opening_hours, instagramHandle: row.instagram_handle,
     tiktokReelUrl: row.tiktok_reel_url ?? "", instagramReelUrl: row.instagram_reel_url ?? "", descriptionHtml: row.description_html,
-    pricePerPerson: row.price_per_person ? String(row.price_per_person) : "", tags: cleanTags(row.tags),
+    priceMin: row.price_min ? String(row.price_min) : "", priceMax: row.price_max ? String(row.price_max) : "", tags: cleanTags(row.tags),
     photos: images.map((i) => ({ path: i.path, width: i.width ?? 900, height: i.height ?? 1600 })),
     coverIndex: Math.max(0, images.findIndex((i) => i.is_cover)), published: row.status === "published",
   };

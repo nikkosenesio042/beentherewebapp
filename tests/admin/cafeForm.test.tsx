@@ -60,32 +60,43 @@ describe("CafeForm reel links", () => {
 describe("CafeForm price and tags", () => {
   it("has a labelled price field and a checkbox for every tag, grouped", () => {
     render(<CafeForm initial={filled} />);
-    expect(screen.getByLabelText(/typical spend per person/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/lowest typical spend per person/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/highest typical spend per person/i)).toBeInTheDocument();
     for (const g of ["Work", "Open", "Comfort", "Good for"]) expect(screen.getByRole("group", { name: g })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Free Wi-Fi" })).not.toBeChecked();
     expect(screen.getAllByRole("checkbox")).toHaveLength(14 + 1); // 14 tags plus "published"
   });
-  it("saves the price and the ticked tags", async () => {
+  it("saves the price range and the ticked tags", async () => {
     render(<CafeForm initial={filled} />);
-    await userEvent.type(screen.getByLabelText(/typical spend per person/i), "350");
+    await userEvent.type(screen.getByLabelText(/lowest typical spend per person/i), "300");
+    await userEvent.type(screen.getByLabelText(/highest typical spend per person/i), "500");
     await userEvent.click(screen.getByRole("checkbox", { name: "Free Wi-Fi" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Pet-friendly" }));
     await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
-    expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ pricePerPerson: "350", tags: ["wifi", "pet-friendly"] }));
+    expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ priceMin: "300", priceMax: "500", tags: ["wifi", "pet-friendly"] }));
   });
   it("loads the saved tags ticked, and unticking removes one", async () => {
-    render(<CafeForm initial={{ ...filled, tags: ["wifi", "quiet"], pricePerPerson: "500" }} />);
+    render(<CafeForm initial={{ ...filled, tags: ["wifi", "quiet"], priceMin: "300", priceMax: "500" }} />);
     expect(screen.getByRole("checkbox", { name: "Quiet" })).toBeChecked();
-    expect(screen.getByLabelText(/typical spend per person/i)).toHaveValue("500");
+    expect(screen.getByLabelText(/lowest typical spend per person/i)).toHaveValue("300");
+    expect(screen.getByLabelText(/highest typical spend per person/i)).toHaveValue("500");
     await userEvent.click(screen.getByRole("checkbox", { name: "Quiet" }));
     await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
     expect(saveCafe).toHaveBeenCalledWith(expect.objectContaining({ tags: ["wifi"] }));
   });
   it("shows an error and does not save a price that is not a whole number", async () => {
     render(<CafeForm initial={filled} />);
-    await userEvent.type(screen.getByLabelText(/typical spend per person/i), "abc");
+    await userEvent.type(screen.getByLabelText(/lowest typical spend per person/i), "abc");
     await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
     expect(await screen.findByText(/whole number of pesos/i)).toBeInTheDocument();
+    expect(saveCafe).not.toHaveBeenCalled();
+  });
+  it("shows an error when the highest price is below the lowest", async () => {
+    render(<CafeForm initial={filled} />);
+    await userEvent.type(screen.getByLabelText(/lowest typical spend per person/i), "500");
+    await userEvent.type(screen.getByLabelText(/highest typical spend per person/i), "300");
+    await userEvent.click(screen.getByRole("button", { name: "Save cafe" }));
+    expect((await screen.findAllByText(/highest price must be at least/i)).length).toBeGreaterThan(0);
     expect(saveCafe).not.toHaveBeenCalled();
   });
 });

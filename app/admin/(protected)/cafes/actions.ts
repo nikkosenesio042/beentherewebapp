@@ -37,7 +37,7 @@ export async function saveCafe(input: CafeInput): Promise<{ id: string; slug: st
     slug, name: v.name, address: v.address, city: v.city, lat: v.lat, lng: v.lng,
     opening_hours: v.openingHours, instagram_handle: v.instagramHandle,
     tiktok_reel_url: v.tiktokReelUrl, instagram_reel_url: v.instagramReelUrl,
-    price_per_person: v.pricePerPerson, tags: v.tags,
+    price_min: v.priceMin, price_max: v.priceMax, tags: v.tags,
     description_html: sanitizeDescription(v.descriptionHtml),
   };
 

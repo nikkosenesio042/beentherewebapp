@@ -83,12 +83,26 @@ export function toggleTag(f: Filters, id: TagId): Filters {
   return { ...f, tags: f.tags.includes(id) ? f.tags.filter((t) => t !== id) : [...f.tags, id] };
 }
 
-/** A cafe matches when it has EVERY chosen tag and its price (if the owners set one) is in range. A cafe with no price is never hidden by the price. */
+/** A cafe matches when it has EVERY chosen tag and its price range (if the owners set one) overlaps the chosen range. A cafe with no price is never hidden by the price. */
 export function matchesFilters(cafe: Cafe, f: Filters): boolean {
   if (f.tags.some((t) => !cafe.tags.includes(t))) return false;
-  if (priceActive(f) && cafe.pricePerPerson !== null) {
-    if (cafe.pricePerPerson < PRICE_STOPS[f.priceFrom]) return false;
-    if (f.priceTo < LAST_STOP && cafe.pricePerPerson > PRICE_STOPS[f.priceTo]) return false;
+  const range = cafePriceRange(cafe);
+  if (priceActive(f) && range) {
+    if (range.max < PRICE_STOPS[f.priceFrom]) return false;
+    if (f.priceTo < LAST_STOP && range.min > PRICE_STOPS[f.priceTo]) return false;
   }
   return true;
+}
+
+/** The cafe's price per person as {min, max} (one price alone counts as both), or null when none is set. */
+export function cafePriceRange(cafe: Pick<Cafe, "priceMin" | "priceMax">): { min: number; max: number } | null {
+  const min = cafe.priceMin ?? cafe.priceMax;
+  const max = cafe.priceMax ?? cafe.priceMin;
+  return min === null || max === null ? null : { min, max };
+}
+
+/** "₱300 – ₱500", or "₱350" when it is one price. */
+export function formatPriceRange(range: { min: number; max: number }): string {
+  const p = (n: number) => `₱${n.toLocaleString("en-PH")}`;
+  return range.min === range.max ? p(range.min) : `${p(range.min)} – ${p(range.max)}`;
 }

@@ -39,7 +39,8 @@ describe("price stops", () => {
 });
 
 describe("matching", () => {
-  const cafe = makeCafe({ tags: ["wifi", "sockets", "pet-friendly"], pricePerPerson: 400 });
+  const cafe = makeCafe({ tags: ["wifi", "sockets", "pet-friendly"], priceMin: 300, priceMax: 500 });
+  const range = (lo: number, hi: number | "any") => ({ ...NO_FILTERS, priceFrom: nearestStop(lo), priceTo: hi === "any" ? LAST_STOP : nearestStop(hi) });
   it("no filters: everything matches", () => {
     expect(matchesFilters(cafe, NO_FILTERS)).toBe(true);
     expect(activeCount(NO_FILTERS)).toBe(0);
@@ -48,20 +49,33 @@ describe("matching", () => {
     expect(matchesFilters(cafe, { ...NO_FILTERS, tags: ["wifi", "sockets"] })).toBe(true);
     expect(matchesFilters(cafe, { ...NO_FILTERS, tags: ["wifi", "quiet"] })).toBe(false);
   });
-  it("checks the price against the chosen range, ends included", () => {
-    const from = (n: number) => nearestStop(n);
-    expect(matchesFilters(cafe, { ...NO_FILTERS, priceFrom: from(300), priceTo: from(500) })).toBe(true);
-    expect(matchesFilters(cafe, { ...NO_FILTERS, priceFrom: from(400), priceTo: from(400) })).toBe(true);
-    expect(matchesFilters(cafe, { ...NO_FILTERS, priceFrom: from(450), priceTo: LAST_STOP })).toBe(false);
-    expect(matchesFilters(cafe, { ...NO_FILTERS, priceFrom: 0, priceTo: from(350) })).toBe(false);
+  it("matches when the cafe's price range overlaps the chosen range, ends included", () => {
+    expect(matchesFilters(cafe, range(150, 1000))).toBe(true); // contains it
+    expect(matchesFilters(cafe, range(350, 450))).toBe(true); // inside it
+    expect(matchesFilters(cafe, range(400, 800))).toBe(true); // overlaps the top
+    expect(matchesFilters(cafe, range(150, 350))).toBe(true); // overlaps the bottom
+    expect(matchesFilters(cafe, range(500, 900))).toBe(true); // touches at 500
+    expect(matchesFilters(cafe, range(150, 300))).toBe(true); // touches at 300
+  });
+  it("hides a cafe whose whole range is outside the chosen range", () => {
+    expect(matchesFilters(cafe, range(600, "any"))).toBe(false);
+    expect(matchesFilters(cafe, range(150, 250))).toBe(false);
+  });
+  it("a cafe with one price (min = max) matches only when that price is in range", () => {
+    const one = makeCafe({ priceMin: 400, priceMax: 400 });
+    expect(matchesFilters(one, range(300, 500))).toBe(true);
+    expect(matchesFilters(one, range(450, "any"))).toBe(false);
+  });
+  it("a cafe with only one of the two prices is treated as that single price", () => {
+    expect(matchesFilters(makeCafe({ priceMin: 400, priceMax: null }), range(450, "any"))).toBe(false);
+    expect(matchesFilters(makeCafe({ priceMin: null, priceMax: 400 }), range(300, 500))).toBe(true);
   });
   it("the top stop has no upper limit", () => {
-    const rich = makeCafe({ pricePerPerson: 9000 });
-    expect(matchesFilters(rich, { ...NO_FILTERS, priceFrom: nearestStop(1000), priceTo: LAST_STOP })).toBe(true);
+    const rich = makeCafe({ priceMin: 8000, priceMax: 9000 });
+    expect(matchesFilters(rich, range(1000, "any"))).toBe(true);
   });
   it("a cafe with no price is never hidden by the price", () => {
-    const none = makeCafe({ pricePerPerson: null });
-    expect(matchesFilters(none, { ...NO_FILTERS, priceFrom: nearestStop(500), priceTo: nearestStop(600) })).toBe(true);
+    expect(matchesFilters(makeCafe(), range(500, 600))).toBe(true);
   });
   it("counts tags plus one for a price range", () => {
     const f = { tags: ["wifi", "quiet"] as const, priceFrom: 2, priceTo: LAST_STOP };
@@ -74,9 +88,9 @@ describe("matching", () => {
     expect(toggleTag(a, "wifi").tags).toEqual([]);
   });
   it("filterCafes applies tags and price together with search and city", () => {
-    const a = makeCafe({ name: "Alpha", city: "Makati", tags: ["wifi"], pricePerPerson: 300 });
-    const b = makeCafe({ name: "Beta", city: "Makati", tags: ["wifi"], pricePerPerson: 900 });
-    const c = makeCafe({ name: "Gamma", city: "Manila", tags: ["wifi"], pricePerPerson: 300 });
+    const a = makeCafe({ name: "Alpha", city: "Makati", tags: ["wifi"], priceMin: 250, priceMax: 350 });
+    const b = makeCafe({ name: "Beta", city: "Makati", tags: ["wifi"], priceMin: 800, priceMax: 1000 });
+    const c = makeCafe({ name: "Gamma", city: "Manila", tags: ["wifi"], priceMin: 250, priceMax: 350 });
     const out = filterCafes([a, b, c], { query: "", city: "Makati", filters: { tags: ["wifi"], priceFrom: 0, priceTo: nearestStop(500) } });
     expect(out.map((x) => x.name)).toEqual(["Alpha"]);
     expect(filterCafes([a, b], { query: "", city: null }).length).toBe(2); // filters are optional

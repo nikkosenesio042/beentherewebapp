@@ -318,10 +318,14 @@ describe("CafeDetails comment flow", () => {
 
 describe("CafeDetails price and tags", () => {
   it("shows the price per person and the tags, in list order", () => {
-    render(<CafeDetails cafe={makeCafe({ pricePerPerson: 350, tags: ["pet-friendly", "wifi"] })} comments={[]} glimpse="" />);
-    expect(screen.getByText("₱ 350")).toBeInTheDocument();
+    render(<CafeDetails cafe={makeCafe({ priceMin: 300, priceMax: 500, tags: ["pet-friendly", "wifi"] })} comments={[]} glimpse="" />);
+    expect(screen.getByText("₱300 – ₱500")).toBeInTheDocument();
     expect(screen.getByText(/per person/)).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Good to know" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["Free Wi-Fi", "Pet-friendly"]);
+  });
+  it("shows a single price when lowest and highest are the same, and an open-ended top as 4,000+ is not needed", () => {
+    render(<CafeDetails cafe={makeCafe({ priceMin: 350, priceMax: 350 })} comments={[]} glimpse="" />);
+    expect(screen.getByText("₱350")).toBeInTheDocument();
   });
   it("shows neither when the cafe has none", () => {
     render(<CafeDetails cafe={makeCafe()} comments={[]} glimpse="" />);
@@ -334,7 +338,7 @@ describe("CafeDetails price and tags when filters are switched off", () => {
   it("hides them on the real site", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "k");
-    render(<CafeDetails cafe={makeCafe({ pricePerPerson: 350, tags: ["wifi"] })} comments={[]} glimpse="" />);
+    render(<CafeDetails cafe={makeCafe({ priceMin: 300, priceMax: 500, tags: ["wifi"] })} comments={[]} glimpse="" />);
     expect(screen.queryByText(/per person/)).toBeNull();
     expect(screen.queryByRole("list", { name: "Good to know" })).toBeNull();
     vi.unstubAllEnvs();

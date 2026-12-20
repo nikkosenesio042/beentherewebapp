@@ -10,9 +10,9 @@ vi.mock("@googlemaps/markerclusterer", () => ({ MarkerClusterer: class {} }));
 import { LandingShell } from "@/components/landing/LandingShell";
 
 const cafes = [
-  makeCafe({ name: "Cheap Quiet", city: "Manila", tags: ["wifi", "quiet"], pricePerPerson: 200, publishedAt: "2026-03-01T00:00:00Z" }),
-  makeCafe({ name: "Pricey Pets", city: "Makati", tags: ["wifi", "pet-friendly"], pricePerPerson: 900, publishedAt: "2026-02-01T00:00:00Z" }),
-  makeCafe({ name: "Unpriced", city: "Makati", tags: [], pricePerPerson: null, publishedAt: "2026-01-01T00:00:00Z" }),
+  makeCafe({ name: "Cheap Quiet", city: "Manila", tags: ["wifi", "quiet"], priceMin: 150, priceMax: 250, publishedAt: "2026-03-01T00:00:00Z" }),
+  makeCafe({ name: "Pricey Pets", city: "Makati", tags: ["wifi", "pet-friendly"], priceMin: 800, priceMax: 1000, publishedAt: "2026-02-01T00:00:00Z" }),
+  makeCafe({ name: "Unpriced", city: "Makati", tags: [], publishedAt: "2026-01-01T00:00:00Z" }),
 ];
 const names = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent).filter((t) => cafes.some((c) => c.name === t));
 const openPanel = async () => {

@@ -214,3 +214,48 @@ test.describe("filters on the web: a tight screen scrolls the chips sideways, li
     });
   });
 });
+
+test.describe("filter animations", () => {
+  test.describe("with motion on", () => {
+    test.use({ reducedMotion: "no-preference" });
+
+    test("web: the chip row eases in like the top nav (same motion, a beat later)", async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto("/");
+      await page.waitForSelector("[data-filter-chips]", { state: "attached", timeout: 15000 });
+      const chips = await page.locator("[data-filter-chips]").evaluate((el) => { const s = getComputedStyle(el); return { name: s.animationName, delay: s.animationDelay, duration: s.animationDuration }; });
+      const nav = await page.locator(".animate-nav-in").first().evaluate((el) => { const s = getComputedStyle(el); return { name: s.animationName, duration: s.animationDuration }; });
+      expect(chips.name).toBe("nav-in");
+      expect(chips.duration).toBe(nav.duration);
+      expect(parseFloat(chips.delay)).toBeGreaterThan(0);
+      await expect.poll(() => page.locator("[data-filter-chips]").evaluate((el) => getComputedStyle(el).opacity), { timeout: 5000 }).toBe("1");
+    });
+
+    test.describe("phone", () => {
+      test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+      test("the filter panel eases up over a fading backdrop, and ends fully shown and usable", async ({ page }) => {
+        await ready(page);
+        await page.getByRole("button", { name: "Filters", exact: true }).click();
+        const panel = page.getByRole("dialog", { name: "Filters" });
+        const motion = () => Promise.all([
+          panel.evaluate((el) => getComputedStyle(el).animationName),
+          panel.evaluate((el) => getComputedStyle(el.parentElement!).animationName),
+        ]);
+        expect(await motion()).toEqual(["panel-in", "fade-in"]);
+        await expect.poll(() => panel.evaluate((el) => getComputedStyle(el).transform), { timeout: 3000 }).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+        await panel.getByRole("button", { name: "Quiet" }).click();
+        await expect(panel.getByRole("button", { name: /Apply Filters \(1\)/ })).toBeVisible();
+      });
+    });
+  });
+
+  test("with reduced motion nothing animates", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.waitForSelector("[data-filter-chips]", { state: "attached", timeout: 15000 });
+    expect(await page.locator("[data-filter-chips]").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    expect(await page.getByRole("dialog", { name: "Filters" }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  });
+});

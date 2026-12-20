@@ -113,7 +113,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
   const current = chips.find((c) => c.id === open);
 
   return (
-    <div ref={root} className="pointer-events-none absolute left-[488px] right-4 top-4 z-10 hidden md:block">
+    <div ref={root} data-filter-chips style={{ animationDelay: "120ms" }} className="pointer-events-none absolute left-[488px] right-4 top-4 z-10 hidden animate-nav-in motion-reduce:animate-none md:block">
       <div className="relative">
         <div ref={scroller} data-chip-scroll style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK, "--fl": "0px", "--fr": "0px" } as CSSProperties} onScroll={() => { update(); if (open && !settling.current) setOpen(null); }} onWheel={stopGlide} onTouchStart={stopGlide} onPointerDown={stopGlide} className="-my-2 flex items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {chips.map((c) => {

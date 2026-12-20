@@ -50,10 +50,10 @@ function Panel({ applied, countMatches, onApply, onClose }: Omit<Props, "open">)
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 md:hidden" onKeyDown={onKeyDown} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 animate-fade-in bg-black/60 motion-reduce:animate-none md:hidden" onKeyDown={onKeyDown} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
         ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 top-[80px] flex flex-col rounded-t-3xl bg-white outline-none"
+        className="absolute inset-x-0 bottom-0 top-[80px] flex animate-panel-in flex-col rounded-t-3xl bg-white outline-none motion-reduce:animate-none"
       >
         <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-5">
           <h1 id={titleId} className="text-h1 text-brand-green">Filters</h1>

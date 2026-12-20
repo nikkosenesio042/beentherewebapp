@@ -172,4 +172,20 @@ test.describe("filters on the web: a tight screen scrolls the chips sideways, li
     await left(page).click();
     await expect(left(page)).toBeHidden();
   });
+
+  test("one click reaches the end even when the browser cuts the smooth scroll short (as Safari can)", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await ready(page);
+    await page.evaluate(() => {
+      const real = Element.prototype.scrollBy;
+      // Pretend the browser only completes 70% of each requested move.
+      Element.prototype.scrollBy = function (this: Element, opts?: ScrollToOptions) {
+        (real as (o: ScrollToOptions) => void).call(this, { ...opts, left: (opts?.left ?? 0) * 0.7, behavior: "auto" });
+      } as typeof Element.prototype.scrollBy;
+    });
+    await right(page).click();
+    await expect(right(page)).toBeHidden(); // still the end of the row, after ONE click
+    await left(page).click();
+    await expect(left(page)).toBeHidden(); // and one click back to the start
+  });
 });

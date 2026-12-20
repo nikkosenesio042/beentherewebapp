@@ -57,6 +57,26 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
     return () => ro.disconnect();
   }, []);
 
+  // Where an arrow click is heading: the very end of the row, or a place on it. Some browsers (Safari) stop a smooth
+  // scroll part-way, which left the visitor needing a second click, so once the row has stopped we finish the move.
+  const goal = useRef<{ edge: 1 | -1 } | { at: number } | null>(null);
+  const settleTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
+
+  function settle(tries: number) {
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => {
+      const el = scroller.current;
+      const g = goal.current;
+      if (!el || !g) return;
+      const max = Math.max(0, el.scrollWidth - el.clientWidth);
+      const to = "edge" in g ? (g.edge > 0 ? max : 0) : Math.min(max, Math.max(0, g.at));
+      if (Math.abs(el.scrollLeft - to) <= 1 || tries <= 0) { goal.current = null; return; }
+      el.scrollTo({ left: to, behavior: "auto" }); // the last bit jumps (it is short) so nothing can cut it off again
+      settle(tries - 1);
+    }, 160);
+  }
+
   function scrollBy(dir: 1 | -1) {
     const el = scroller.current;
     if (!el) return;
@@ -64,8 +84,11 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
     // One page at a time, but when what is left is not much more than a page (the usual case, even with filters
     // applied and "Clear all" added), one click goes all the way to the end.
     const room = dir > 0 ? el.scrollWidth - el.clientWidth - el.scrollLeft : el.scrollLeft;
-    const step = room <= el.clientWidth * 1.5 ? room : Math.max(160, el.clientWidth * 0.9);
+    const toEdge = room <= el.clientWidth * 1.5;
+    const step = toEdge ? room : Math.max(160, el.clientWidth * 0.9);
+    goal.current = toEdge ? { edge: dir } : { at: el.scrollLeft + dir * step };
     el.scrollBy({ left: dir * step, behavior: reduced ? "auto" : "smooth" });
+    settle(3);
   }
 
   function toggle(id: string, button: HTMLElement) {
@@ -96,7 +119,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
   return (
     <div ref={root} className="pointer-events-none absolute left-[488px] right-4 top-4 z-10 hidden md:block">
       <div className="relative">
-        <div ref={scroller} data-chip-scroll style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK, "--fl": "0px", "--fr": "0px" } as CSSProperties} onScroll={() => { update(); if (open && !settling.current) setOpen(null); }} className="-my-2 flex items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={scroller} data-chip-scroll style={{ maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK, "--fl": "0px", "--fr": "0px" } as CSSProperties} onScroll={() => { update(); if (goal.current) settle(3); if (open && !settling.current) setOpen(null); }} onWheel={() => { goal.current = null; }} onTouchStart={() => { goal.current = null; }} onPointerDown={() => { goal.current = null; }} className="-my-2 flex items-start gap-2 overflow-x-auto px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {chips.map((c) => {
             const isOpen = open === c.id;
             const on = c.count > 0;

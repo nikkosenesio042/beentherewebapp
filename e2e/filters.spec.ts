@@ -138,4 +138,22 @@ test.describe("filters on the web: a tight screen scrolls the chips sideways, li
     await page.getByRole("group", { name: "Payment" }).getByRole("button", { name: "Maya" }).click();
     await expect.poll(() => cardCount(page)).toBeLessThan(all);
   });
+
+  test("with filters applied (wider chips and a Clear all), ONE click on the right arrow reaches the end", async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await ready(page);
+    for (const [group, tag] of [["Work", "Quiet"], ["Work", "Free Wi-Fi"], ["Open", "Open late"], ["Open", "Open 24 hours"]]) {
+      await page.getByRole("button", { name: new RegExp(`^${group}(,.*)?$`) }).click();
+      await page.getByRole("group", { name: group }).getByRole("button", { name: tag }).click();
+      await page.keyboard.press("Escape");
+    }
+    await expect(page.getByRole("button", { name: "Clear all" })).toBeVisible();
+    await right(page).click();
+    await expect(right(page)).toBeHidden(); // the end of the row (Clear all) is in view after one click
+    const clear = (await page.getByRole("button", { name: "Clear all" }).boundingBox())!;
+    expect(clear.x + clear.width).toBeLessThanOrEqual(1100);
+    // and the same going back: one click on the left arrow returns to the start
+    await left(page).click();
+    await expect(left(page)).toBeHidden();
+  });
 });

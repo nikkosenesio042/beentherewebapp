@@ -59,7 +59,11 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
     const el = scroller.current;
     if (!el) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({ left: dir * Math.max(160, el.clientWidth * 0.7), behavior: reduced ? "auto" : "smooth" });
+    // One page at a time, but when what is left is not much more than a page (the usual case, even with filters
+    // applied and "Clear all" added), one click goes all the way to the end.
+    const room = dir > 0 ? el.scrollWidth - el.clientWidth - el.scrollLeft : el.scrollLeft;
+    const step = room <= el.clientWidth * 1.5 ? room : Math.max(160, el.clientWidth * 0.9);
+    el.scrollBy({ left: dir * step, behavior: reduced ? "auto" : "smooth" });
   }
 
   function toggle(id: string, button: HTMLElement) {

@@ -13,7 +13,7 @@ export function PriceRange({ from, to, onChange, compact = false }: Props) {
   return (
     <div>
       <p id={`${id}-amount`} aria-live="polite" className={`${compact ? "text-h2" : "text-h1"} text-center text-neutral-800`}>{amount}</p>
-      <div className="relative mt-2 h-11" data-price-range>
+      <div className="relative -mt-1 h-9" data-price-range>
         <div className="absolute inset-x-[11px] top-1/2 h-2 -translate-y-1/2 rounded-full bg-neutral-100" />
         <div
           data-price-fill className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-orange-500"

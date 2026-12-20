@@ -198,7 +198,7 @@ body {
 .range-dual::-webkit-slider-runnable-track { background: transparent; height: 100%; }
 .range-dual::-moz-range-track { background: transparent; }
 .range-dual::-webkit-slider-thumb {
-  -webkit-appearance: none; pointer-events: auto; box-sizing: border-box; width: 22px; height: 22px; margin-top: 11px; border-radius: 9999px;
+  -webkit-appearance: none; pointer-events: auto; box-sizing: border-box; width: 22px; height: 22px; margin-top: 7px; border-radius: 9999px;
   background: #fff; border: 3px solid var(--color-orange-500); box-shadow: 0 1px 3px rgba(0,0,0,0.2); cursor: grab;
 }
 .range-dual::-moz-range-thumb {

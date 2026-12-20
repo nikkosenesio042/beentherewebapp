@@ -1,0 +1,55 @@
+-- Price range and tags for every cafe, from cafe-input-with-data.xlsx (38 cafes, matched by name).
+-- Run once in the Supabase SQL Editor (needs migrations 0005 and 0006 already run). Safe to run twice.
+-- It only sets the lowest price, the highest price and the tags: photos, descriptions and everything else are untouched.
+-- The result table at the bottom lists every cafe so you can check the numbers.
+begin;
+
+update public.cafes as c
+set price_min = v.price_min, price_max = v.price_max, tags = v.tags
+from (values
+  ('tiger-coffee-house', 60, 500, array['wifi','sockets','work-friendly','quiet','open-24h','open-late','air-conditioned','non-smoking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Tiger Coffee House
+  ('easter-coffee-club', 190, 800, array['sockets','work-friendly','quiet','open-late','air-conditioned','smoking-area','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Easter Coffee Club
+  ('satori-specialty-coffee', 250, 500, array['work-friendly','quiet','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Satori Specialty Coffee
+  ('sumu-cafe', 200, 500, array['work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Sumu Cafe
+  ('fika-project-blue-mountains', 600, 800, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Fika Project - Blue Mountains
+  ('majikasa-cafe', 125, 350, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Majikasa Cafe
+  ('silayan-coffee-shop', 400, 600, array['quiet','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Silayan Coffee Shop
+  ('papakape-fort-santiago', 200, 600, array['quiet','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Papakape, Fort Santiago
+  ('kabisera-cafe', 500, 1000, array['wifi','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Kabisera Cafe
+  ('cafe-esque', 250, 500, array['wifi','sockets','quiet','open-24h','open-late','air-conditioned','non-smoking','parking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Cafe Esque
+  ('freak-coffee-snack-bar', 240, 600, array['wifi','sockets','work-friendly','air-conditioned','non-smoking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Freak Coffee & Snack Bar
+  ('the-kind-cookie-cafe', 120, 400, array['wifi','sockets','work-friendly','air-conditioned','non-smoking','pet-friendly','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- The Kind Cookie Cafe
+  ('matcha-bar', 270, 400, array['wifi','sockets','work-friendly','open-late','air-conditioned','non-smoking','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Matcha Bar
+  ('0402-coffee-skyline-sjdb', 70, 200, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','parking','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- 0402 Coffee Skyline SJDB
+  ('budhaus-club-cafe', 200, 1000, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Budhaus Club Cafe
+  ('cafe-siriusdan', 110, 400, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Cafe Siriusdan
+  ('slide-coffee', 275, 500, array['wifi','sockets','work-friendly','quiet','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Slide Coffee
+  ('concordia-s-cafe-tagaytay', 360, 900, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Concordia's Cafe - Tagaytay
+  ('cafe-severino', 200, 1000, array['sockets','work-friendly','quiet','open-24h','open-late','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Cafe Severino
+  ('twenty-third-cafe', 340, 700, array['sockets','work-friendly','quiet','open-24h','open-late','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Twenty Third Cafe
+  ('good-sh-t-coffee', 100, 250, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Good Sh*t Coffee
+  ('jiro-coffee-studio', 800, 1000, array['work-friendly','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Jiro Coffee Studio
+  ('blueprint-cafe', 120, 500, array['sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Blueprint Cafe
+  ('ahon-coffee', 100, 400, array['sockets','air-conditioned','smoking-area','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Ahon Coffee
+  ('alo-cafe', 95, 500, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Alo Cafe
+  ('moai', 390, 800, array['wifi','sockets','work-friendly','quiet','air-conditioned','non-smoking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- MOAI
+  ('inarawan-coffee', 200, 400, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Inarawan Coffee
+  ('beanstro', 80, 400, array['open-late','air-conditioned','non-smoking','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Beanstro
+  ('he-brews-she-bakes', 100, 200, array['sockets','work-friendly','quiet','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- He Brews She Bakes
+  ('our-little-cafe', 150, 600, array['wifi','sockets','work-friendly','quiet','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Our Little Cafe
+  ('bake-crafe', 150, 600, array['sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Bake & Crafe
+  ('supernormal', 240, 1500, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Supernormal
+  ('offsite', 85, 350, array['sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Offsite
+  ('roadrunner-coffee', 60, 600, array['sockets','work-friendly','quiet','air-conditioned','smoking-area','pet-friendly','parking','groups','dates','photos','pastries','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Roadrunner Coffee
+  ('foam-coffee', 150, 600, array['sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Foam Coffee
+  ('palpitate-coffee', 100, 300, array['sockets','work-friendly','quiet','open-late','air-conditioned','non-smoking','pet-friendly','parking','event-place','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya','card']::text[]),  -- Palpitate Coffee
+  ('coze-coffee', 200, 400, array['wifi','sockets','work-friendly','quiet','open-late','air-conditioned','smoking-area','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[]),  -- Coze Coffee
+  ('sanfo-kafe', 240, 1200, array['sockets','work-friendly','quiet','open-24h','open-late','air-conditioned','smoking-area','pet-friendly','parking','groups','dates','photos','full-meals','pastries','brunch','specialty-coffee','tea-juice','cash','gcash','maya']::text[])  -- Sanfo Kafe
+) as v(slug, price_min, price_max, tags)
+where c.slug = v.slug;
+
+commit;
+
+select name, price_min, price_max, coalesce(array_length(tags, 1), 0) as tag_count
+from public.cafes
+order by name;

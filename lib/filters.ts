@@ -21,11 +21,26 @@ export const TAG_GROUPS = [
     { id: "non-smoking", label: "Non-smoking", icon: "smoking-no" },
     { id: "pet-friendly", label: "Pet-friendly", icon: "paw" },
     { id: "parking", label: "Parking", icon: "parking" },
+    { id: "event-place", label: "Event place", icon: "confetti" },
   ] },
   { id: "good-for", label: "Good for", icon: "users", tags: [
     { id: "groups", label: "Groups", icon: "users" },
     { id: "dates", label: "Dates", icon: "heart" },
     { id: "photos", label: "Photos", icon: "camera" },
+  ] },
+  { id: "food", label: "Food", icon: "tools-kitchen-2", tags: [
+    { id: "full-meals", label: "Full meals", icon: "tools-kitchen-2" },
+    { id: "pastries", label: "Pastries & desserts", icon: "cake" },
+    { id: "brunch", label: "Brunch", icon: "egg-fried" },
+    { id: "vegetarian", label: "Vegetarian/vegan options", icon: "leaf" },
+    { id: "specialty-coffee", label: "Specialty coffee", icon: "coffee" },
+    { id: "tea-juice", label: "Tea + Juice", icon: "glass-full" },
+  ] },
+  { id: "payment", label: "Payment", icon: "wallet", tags: [
+    { id: "cash", label: "Cash", icon: "cash" },
+    { id: "gcash", label: "GCash", icon: "device-mobile" },
+    { id: "maya", label: "Maya", icon: "qrcode" },
+    { id: "card", label: "Credit/debit card", icon: "credit-card" },
   ] },
 ] as const;
 

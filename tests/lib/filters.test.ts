@@ -4,8 +4,12 @@ import { filterCafes } from "@/lib/cafes";
 import { ALL_TAGS, LAST_STOP, NO_FILTERS, PRICE_MAX, PRICE_MIN, PRICE_STOPS, TAG_GROUPS, activeCount, cleanTags, formatPeso, matchesFilters, nearestStop, priceActive, tagLabel, toggleTag } from "@/lib/filters";
 
 describe("tags", () => {
-  it("has the four groups of the design, with unique ids", () => {
-    expect(TAG_GROUPS.map((g) => g.label)).toEqual(["Work", "Open", "Comfort", "Good for"]);
+  it("has the groups, with unique ids", () => {
+    expect(TAG_GROUPS.map((g) => g.label)).toEqual(["Work", "Open", "Comfort", "Good for", "Food", "Payment"]);
+    expect(TAG_GROUPS.find((g) => g.id === "comfort")?.tags.map((t) => t.label)).toContain("Event place");
+    expect(TAG_GROUPS.find((g) => g.id === "food")?.tags.map((t) => t.label)).toContain("Tea + Juice");
+    expect(TAG_GROUPS.find((g) => g.id === "payment")?.tags.map((t) => t.label)).toEqual(["Cash", "GCash", "Maya", "Credit/debit card"]);
+    expect(ALL_TAGS).toHaveLength(25);
     expect(new Set(ALL_TAGS.map((t) => t.id)).size).toBe(ALL_TAGS.length);
   });
   it("cleanTags keeps known tags once each, in list order, and drops unknown ones", () => {

@@ -31,7 +31,7 @@ export const sampleSeeds: SampleSeed[] = [
     lat: 14.5836, lng: 121.0409, openingHours: "Mon-Thurs: 1PM-10PM | Fri-Sun: 1PM-11:30PM", instagramHandle: "@sanfokafe",
     description: "<p>A new hangout spot to check out in Mandaluyong! A chill spot to enjoy coffee and hang out.</p><p>Still in their soft opening, definitely worth checking out.</p>",
     tiktokReelUrl: "https://www.tiktok.com/@been.there.nz", instagramReelUrl: "https://www.instagram.com/been.there.nz/",
-    priceMin: 300, priceMax: 400, tags: ["wifi", "sockets", "work-friendly", "air-conditioned", "non-smoking", "photos"],
+    priceMin: 300, priceMax: 400, tags: ["wifi", "sockets", "work-friendly", "air-conditioned", "non-smoking", "photos", "pastries", "tea-juice", "cash", "gcash"],
     publishedAt: "2026-12-10T10:00:00Z", status: "published",
   },
   {
@@ -39,7 +39,7 @@ export const sampleSeeds: SampleSeed[] = [
     lat: 14.5654, lng: 121.0314, openingHours: "Mon-Sun: 10AM-10PM", instagramHandle: "@cozecoffee_",
     description: "<p>A cozy corner in Poblacion with a small but well-loved menu.</p><p>Go for the signature latte, stay for the playlist.</p>",
     tiktokReelUrl: "https://www.tiktok.com/@been.there.nz",
-    priceMin: 400, priceMax: 550, tags: ["wifi", "quiet", "open-late", "air-conditioned", "pet-friendly", "dates", "photos"],
+    priceMin: 400, priceMax: 550, tags: ["wifi", "quiet", "open-late", "air-conditioned", "pet-friendly", "dates", "photos", "specialty-coffee", "brunch", "gcash", "card"],
     publishedAt: "2026-12-03T10:00:00Z", status: "published",
   },
   {
@@ -53,14 +53,14 @@ export const sampleSeeds: SampleSeed[] = [
     slug: "roadrunner-coffee", name: "Roadrunner Coffee", address: "6th Road, Guadalupe Viejo, Makati City", city: "Makati",
     lat: 14.562, lng: 121.046, openingHours: "Mon-Sun: 8AM-9PM", instagramHandle: "@roadrunnercoffee.ph",
     description: "<p>Easy to miss, easy to love. Strong brews and good pastries.</p>",
-    priceMin: 500, priceMax: 750, tags: ["sockets", "work-friendly", "quiet", "air-conditioned", "parking", "groups"],
+    priceMin: 500, priceMax: 750, tags: ["sockets", "work-friendly", "quiet", "air-conditioned", "parking", "groups", "event-place", "full-meals", "cash", "card"],
     publishedAt: "2026-11-15T10:00:00Z", status: "published",
   },
   {
     slug: "supernormal-world", name: "Supernormal World", address: "115 Wilson St, San Juan", city: "San Juan",
     lat: 14.6019, lng: 121.0355, openingHours: "Mon-Sun: 10AM-10PM", instagramHandle: "@supernormalworld",
     description: "<p>Quirky space, serious coffee.</p>",
-    priceMin: 700, priceMax: 1100, tags: ["open-24h", "open-late", "smoking-area", "pet-friendly", "groups", "dates", "photos"],
+    priceMin: 700, priceMax: 1100, tags: ["open-24h", "open-late", "smoking-area", "pet-friendly", "groups", "dates", "photos", "full-meals", "vegetarian", "cash", "gcash", "maya"],
     publishedAt: "2026-11-05T10:00:00Z", status: "published",
   },
   {

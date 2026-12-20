@@ -7,6 +7,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@googlemaps/js-api-loader", () => ({ importLibrary: vi.fn(), setOptions: vi.fn() }));
 vi.mock("@googlemaps/markerclusterer", () => ({ MarkerClusterer: class {} }));
 
+import { TAG_ICON_NAMES } from "@/components/filters/TagIcon";
+import { ALL_TAGS, TAG_GROUPS } from "@/lib/filters";
 import { LandingShell } from "@/components/landing/LandingShell";
 
 const cafes = [
@@ -21,10 +23,16 @@ const openPanel = async () => {
 };
 beforeEach(() => { render(<LandingShell cafes={cafes} mapsApiKey="" splash={false} />); });
 
+describe("icons", () => {
+  it("every tag and group has an icon", () => {
+    for (const name of [...ALL_TAGS.map((t) => t.icon), ...TAG_GROUPS.map((g) => g.icon)]) expect(TAG_ICON_NAMES, name).toContain(name);
+  });
+});
+
 describe("phone filter panel", () => {
   it("opens from the Filters button with every group and a live match count", async () => {
     const panel = await openPanel();
-    for (const g of ["Price range per person", "Work", "Open", "Comfort", "Good for"]) expect(within(panel).getByRole("region", { name: g })).toBeInTheDocument();
+    for (const g of ["Price range per person", "Work", "Open", "Comfort", "Good for", "Food", "Payment"]) expect(within(panel).getByRole("region", { name: g })).toBeInTheDocument();
     expect(within(panel).getByRole("status")).toHaveTextContent("3 cafes match");
     await userEvent.click(within(panel).getByRole("button", { name: "Quiet" }));
     expect(within(panel).getByRole("status")).toHaveTextContent("1 cafe matches");
@@ -72,7 +80,7 @@ describe("phone filter panel", () => {
 
 describe("web map chips", () => {
   it("shows the five chips; one card opens at a time and picks apply at once", async () => {
-    for (const n of ["Price range", "Work", "Open", "Comfort", "Good for"]) expect(screen.getByRole("button", { name: n })).toHaveAttribute("aria-expanded", "false");
+    for (const n of ["Price range", "Work", "Open", "Comfort", "Good for", "Food", "Payment"]) expect(screen.getByRole("button", { name: n })).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(screen.getByRole("button", { name: "Work" }));
     await userEvent.click(screen.getByRole("button", { name: "Open" }));
     expect(screen.getByRole("button", { name: "Work" })).toHaveAttribute("aria-expanded", "false");

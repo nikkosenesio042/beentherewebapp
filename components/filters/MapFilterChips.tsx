@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { IconAdjustmentsHorizontal, IconChevronDown, IconChevronUp, IconCurrencyPeso } from "@tabler/icons-react";
 import { formatPeso, LAST_STOP, NO_FILTERS, priceActive, PRICE_STOPS, TAG_GROUPS, toggleTag, type Filters } from "@/lib/filters";
 import { PriceRange } from "./PriceRange";
@@ -8,6 +8,21 @@ import { TagChip } from "./TagChip";
 import { TagIcon } from "./TagIcon";
 
 type Props = { filters: Filters; onChange: (f: Filters) => void; matches: number };
+
+/** The small card under a chip. It lines up with the chip's left edge, or its right edge when that would run off the screen. */
+function Card({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [flip, setFlip] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && !flip && el.getBoundingClientRect().right > window.innerWidth - 16) setFlip(true);
+  }, [flip]);
+  return (
+    <div ref={ref} id={id} role="group" aria-label={label} className={`absolute top-12 w-[300px] rounded-2xl bg-white p-4 shadow-[0_4px_24px_rgba(0,0,0,0.2)] ${flip ? "right-0" : "left-0"}`}>
+      {children}
+    </div>
+  );
+}
 
 /** Web (md and up): five chips floating on the map. Each opens a small card under it; choices apply at once. */
 export function MapFilterChips({ filters, onChange, matches }: Props) {
@@ -33,7 +48,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
   ];
 
   return (
-    <div ref={root} className="pointer-events-none absolute left-[488px] top-4 z-10 hidden items-start gap-2 md:flex">
+    <div ref={root} className="pointer-events-none absolute left-[488px] right-[180px] top-4 z-10 hidden flex-wrap items-start gap-2 md:flex">
       {chips.map((c) => {
         const isOpen = open === c.id;
         const on = c.count > 0;
@@ -50,7 +65,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
               {isOpen ? <IconChevronUp size={14} aria-hidden /> : <IconChevronDown size={14} aria-hidden />}
             </button>
             {isOpen && (
-              <div id={`filter-card-${c.id}`} role="group" aria-label={c.label} className="absolute left-0 top-12 w-[300px] rounded-2xl bg-white p-4 shadow-[0_4px_24px_rgba(0,0,0,0.2)]">
+              <Card id={`filter-card-${c.id}`} label={c.label}>
                 {c.id === "price" ? (
                   <>
                     <h2 className="mb-1 text-body-small font-semibold text-neutral-600">Price range · per person</h2>
@@ -74,7 +89,7 @@ export function MapFilterChips({ filters, onChange, matches }: Props) {
                   </button>
                   <span role="status" className="text-neutral-600">{matches} {matches === 1 ? "cafe matches" : "cafes match"}</span>
                 </div>
-              </div>
+              </Card>
             )}
           </div>
         );

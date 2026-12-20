@@ -62,9 +62,9 @@ describe("CafeForm price and tags", () => {
     render(<CafeForm initial={filled} />);
     expect(screen.getByLabelText(/lowest typical spend per person/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/highest typical spend per person/i)).toBeInTheDocument();
-    for (const g of ["Work", "Open", "Comfort", "Good for"]) expect(screen.getByRole("group", { name: g })).toBeInTheDocument();
+    for (const g of ["Work", "Open", "Comfort", "Good for", "Food", "Payment"]) expect(screen.getByRole("group", { name: g })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Free Wi-Fi" })).not.toBeChecked();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(14 + 1); // 14 tags plus "published"
+    expect(screen.getAllByRole("checkbox")).toHaveLength(25 + 1); // 25 tags plus "published"
   });
   it("saves the price range and the ticked tags", async () => {
     render(<CafeForm initial={filled} />);

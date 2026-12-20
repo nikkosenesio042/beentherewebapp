@@ -67,7 +67,7 @@ test.describe("filters on the web", () => {
     await ready(page);
     const all = await cardCount(page);
     await expect(page.getByRole("button", { name: "Filters", exact: true })).toBeHidden();
-    for (const n of ["Price range", "Work", "Open", "Comfort", "Good for"]) await expect(page.getByRole("button", { name: n, exact: true })).toBeVisible();
+    for (const n of ["Price range", "Work", "Open", "Comfort", "Good for", "Food", "Payment"]) await expect(page.getByRole("button", { name: n, exact: true })).toBeVisible();
     const sidebar = (await page.locator("[data-sheet]").first().boundingBox())!;
     const chip = (await page.getByRole("button", { name: "Work", exact: true }).boundingBox())!;
     expect(chip.x).toBeGreaterThanOrEqual(sidebar.x + sidebar.width);
@@ -76,5 +76,22 @@ test.describe("filters on the web", () => {
     await expect.poll(() => cardCount(page)).toBeLessThan(all);
     await page.mouse.click(700, 600);
     await expect(page.getByRole("group", { name: "Work" })).toBeHidden();
+  });
+});
+
+test.describe("filters on the web: cards stay on screen", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test("every chip's card fits inside the window, and the chips keep clear of the map's own controls", async ({ page }) => {
+    await ready(page);
+    for (const n of ["Price range", "Work", "Open", "Comfort", "Good for", "Food", "Payment"]) {
+      const chip = page.getByRole("button", { name: n, exact: true });
+      await chip.click();
+      const card = (await page.getByRole("group", { name: n === "Price range" ? "Price range" : n }).last().boundingBox())!;
+      expect(card.x, n).toBeGreaterThanOrEqual(0);
+      expect(card.x + card.width, n).toBeLessThanOrEqual(1280);
+      const c = (await chip.boundingBox())!;
+      expect(c.x + c.width, n).toBeLessThanOrEqual(1280 - 160);
+      await chip.click();
+    }
   });
 });

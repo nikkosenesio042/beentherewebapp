@@ -52,7 +52,7 @@ const borders = (cs: typeof cafes3) => Object.fromEntries(cs.map((c, i) => [c.id
 
 describe("createPinElement", () => {
   it("is a cover-photo thumbnail with an orange or green border", () => {
-    const c = makeCafe({ name: "Coze Coffee", coverImageUrl: "/sample/coze-1.svg" });
+    const c = makeCafe({ name: "Coze Coffee", coverImageUrl: "/sample/coze-1.svg", coverThumbUrl: "/sample/coze-1.svg" });
     const orange = createPinElement(c, "orange");
     expect(orange.querySelector("img")).toHaveAttribute("src", "/sample/coze-1.svg");
     expect(orange.querySelector("img")).toHaveAttribute("alt", "Coze Coffee");

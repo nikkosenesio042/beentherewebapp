@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "@/components/ui/Button";
@@ -94,7 +94,17 @@ describe("CafeCard", () => {
     expect(screen.getByText("Mon-Thurs: 1PM-10PM")).toBeInTheDocument();
     expect(screen.getByText("@sanfokafe")).toBeInTheDocument();
     expect(link).toHaveClass("bg-neutral-50");
-    expect(screen.getByAltText("Sanfo Coffee cover photo")).toHaveAttribute("src", cafe.coverImageUrl);
+    expect(screen.getByAltText("Sanfo Coffee cover photo")).toHaveAttribute("src", cafe.coverThumbUrl);
+  });
+  it("shows the small copy, and the full photo if the small copy does not exist (older photos)", () => {
+    const cafe = makeCafe({ name: "Old", coverImageUrl: "/full.webp", coverThumbUrl: "/full.thumb.webp" });
+    render(<CafeCard cafe={cafe} href="/x" />);
+    const img = screen.getByAltText("Old cover photo");
+    expect(img).toHaveAttribute("src", "/full.thumb.webp");
+    fireEvent.error(img);
+    expect(img).toHaveAttribute("src", "/full.webp");
+    fireEvent.error(img); // no loop if the full photo fails too
+    expect(img).toHaveAttribute("src", "/full.webp");
   });
   it("uses a standard 3:4 portrait thumbnail", () => {
     render(<CafeCard cafe={makeCafe({ name: "P" })} href="/x" />);

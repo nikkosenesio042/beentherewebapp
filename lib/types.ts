@@ -33,6 +33,8 @@ export interface Cafe {
   descriptionHtml: string;
   images: CafeImage[];
   coverImageUrl: string;
+  /** Small copy of the cover for list cards and pins; may not exist for older photos (the page falls back to coverImageUrl). */
+  coverThumbUrl: string;
   status: "draft" | "published";
   publishedAt: string | null;
 }

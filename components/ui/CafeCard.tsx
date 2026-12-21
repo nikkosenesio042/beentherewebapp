@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CoverImg } from "./CoverImg";
 import type { Cafe } from "@/lib/types";
 
 // Row icons are the owners' supplied 3D icons (public/icons).
@@ -19,9 +20,9 @@ export function CafeCard({ cafe, href, className = "" }: { cafe: Cafe; href: str
       data-reveal-card
       className={`flex items-center gap-3 rounded-2xl bg-neutral-50 p-3 outline-2 -outline-offset-2 outline-transparent transition-[scale,outline-color] duration-150 hover:outline-orange-500 focus-visible:outline-orange-500 active:scale-[0.98] motion-reduce:transition-none ${className}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={cafe.coverImageUrl}
+      <CoverImg
+        thumb={cafe.coverThumbUrl}
+        full={cafe.coverImageUrl}
         alt={`${cafe.name} cover photo`}
         width={80}
         height={107}

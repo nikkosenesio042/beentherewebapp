@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin";
 import { slugify, uniqueSlug } from "@/lib/cafes";
 import { MIN_PHOTOS_TO_PUBLISH, validateCafeInput, type CafeInput } from "@/lib/cafeInput";
 import { sanitizeDescription } from "@/lib/sanitize";
+import { thumbPath } from "@/lib/images";
 import { createServerClient } from "@/lib/supabase/server";
 
 function refresh(slugs: string[]) {
@@ -64,7 +65,7 @@ export async function saveCafe(input: CafeInput): Promise<{ id: string; slug: st
   // Tidy storage: drop files that are no longer used (best effort).
   const keep = new Set(v.images.map((i) => i.path));
   const unused = ((old ?? []) as { path: string }[]).map((o) => o.path).filter((p) => !keep.has(p));
-  if (unused.length) await supabase.storage.from("cafe-images").remove(unused);
+  if (unused.length) await supabase.storage.from("cafe-images").remove(unused.flatMap((p) => [p, thumbPath(p)]));
 
   refresh(existing && existing.slug !== slug ? [existing.slug, slug] : [slug]);
   return { id: id!, slug };
@@ -92,7 +93,7 @@ export async function deleteCafe(id: string): Promise<void> {
   const { error } = await supabase.from("cafes").delete().eq("id", id);
   if (error) throw new Error("Could not delete the cafe. Please try again.");
   const paths = ((imgs ?? []) as { path: string }[]).map((i) => i.path);
-  if (paths.length) await supabase.storage.from("cafe-images").remove(paths);
+  if (paths.length) await supabase.storage.from("cafe-images").remove(paths.flatMap((p) => [p, thumbPath(p)]));
   refresh(((cafe ?? []) as { slug: string }[]).map((r) => r.slug));
 }
 

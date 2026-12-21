@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reorder, targetSize } from "@/lib/images";
+import { reorder, targetSize, thumbPath, THUMB_MAX_EDGE } from "@/lib/images";
 
 describe("targetSize", () => {
   it("never upscales", () => {
@@ -24,5 +24,16 @@ describe("reorder", () => {
   it("returns an unchanged copy for out-of-range indexes", () => {
     expect(reorder([1, 2, 3], 5, 0)).toEqual([1, 2, 3]);
     expect(reorder([1, 2, 3], 0, -1)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("thumbPath", () => {
+  it("puts .thumb before the extension, also inside folders", () => {
+    expect(thumbPath("abc.webp")).toBe("abc.thumb.webp");
+    expect(thumbPath("sanfo/a.webp")).toBe("sanfo/a.thumb.webp");
+  });
+  it("small copies have a short long edge", () => {
+    expect(THUMB_MAX_EDGE).toBeLessThanOrEqual(480);
+    expect(targetSize(810, 1440, THUMB_MAX_EDGE).height).toBe(THUMB_MAX_EDGE);
   });
 });

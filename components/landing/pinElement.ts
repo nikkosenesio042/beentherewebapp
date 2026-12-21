@@ -27,7 +27,9 @@ export function createPinElement(cafe: Cafe, border: PinBorder, opts: { enter?: 
     boxShadow: "0 2px 8px rgba(0,0,0,0.3)", cursor: "pointer",
   });
   const img = document.createElement("img");
-  img.src = cafe.coverImageUrl;
+  img.src = cafe.coverThumbUrl;
+  // Older photos have no small copy: use the full photo instead (once).
+  img.addEventListener("error", () => { if (img.getAttribute("src") !== cafe.coverImageUrl) img.src = cafe.coverImageUrl; });
   img.alt = cafe.name;
   Object.assign(img.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" });
   el.appendChild(img);

@@ -5,7 +5,7 @@ import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useS
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
 import { MAX_PHOTOS } from "@/lib/cafeInput";
-import { PHOTO_CACHE_SECONDS, reorder } from "@/lib/images";
+import { PHOTO_CACHE_SECONDS, reorder, THUMB_MAX_EDGE, THUMB_QUALITY, thumbPath } from "@/lib/images";
 import { resizeToWebp } from "@/lib/images-browser";
 import { publicImageUrl } from "@/lib/mappers";
 import { createBrowserClient } from "@/lib/supabase/browser";
@@ -55,6 +55,11 @@ export function PhotoManager({ photos, coverIndex, onChange }: Props) {
         const path = `${crypto.randomUUID()}.webp`;
         const { error: upErr } = await supabase.storage.from("cafe-images").upload(path, blob, { contentType: "image/webp", upsert: false, cacheControl: PHOTO_CACHE_SECONDS });
         if (upErr) throw new Error("Upload failed. Check you are signed in and try again.");
+        // The small copy for list cards and map pins. If it fails the photo still works (pages fall back to the full photo).
+        try {
+          const small = await resizeToWebp(file, THUMB_MAX_EDGE, THUMB_QUALITY);
+          await supabase.storage.from("cafe-images").upload(thumbPath(path), small.blob, { contentType: "image/webp", upsert: false, cacheControl: PHOTO_CACHE_SECONDS });
+        } catch { /* best effort */ }
         added.push({ path, width, height });
       }
       onChange([...photos, ...added], coverIndex);

@@ -112,6 +112,7 @@ export const fixtureCafes: Cafe[] = sampleSeeds.map((s) => {
     descriptionHtml: s.description,
     images,
     coverImageUrl: images[0].url,
+    coverThumbUrl: images[0].url,
     status: s.status,
     publishedAt: s.publishedAt,
   };

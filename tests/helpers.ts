@@ -22,6 +22,7 @@ export function makeCafe(over: Partial<Cafe> = {}): Cafe {
     descriptionHtml: "<p>Sample</p>",
     images: [],
     coverImageUrl: "/sample/x.svg",
+    coverThumbUrl: "/sample/x-thumb.svg",
     status: "published",
     publishedAt: "2026-01-01T00:00:00Z",
     ...over,

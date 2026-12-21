@@ -117,6 +117,11 @@ After the owner shared the site, visitors found it usable and were happy with it
 - Items carried over from the launch records: custom domain, a second admin email, automatic comment cleanup, "suggest a feature" form, Google daily cap if it becomes adjustable.
 - Reminders for the owner: check `/admin/comments` every day or two; monthly delete pending/rejected comments older than 30 days (privacy promise); revisit Google cost limits before pressing Upgrade.
 
+## 21 Dec: Supabase "cached egress" notice (5.5 GB against the 5 GB free quota; grace until 20 Jan 2027)
+- Cause: list cards and map pins loaded every cafe's full-size cover. Fix built on the working branch (NOT yet on `main`): each new upload also saves a small copy (long edge 400px, WebP quality 0.7, named `<name>.thumb.webp` next to the photo) and cards and pins use it. Photos uploaded earlier have no small copy: the page tries it, gets a 404 and uses the full photo (once), so nothing breaks; re-saving or re-uploading a cafe's photos in admin creates the small copy. Removing a photo or cafe also removes its small copy. No SQL needed (`lib/images.ts` thumbPath, `components/ui/CoverImg.tsx`, `PhotoManager`).
+- Owner advice: upload portrait 9:16 photos about 1080x1920 (they are saved at most 1440px on the long edge anyway; a larger source gains nothing).
+- Checks: 459 unit, 86 browser, builds pass.
+
 ## Where things stand (end of 20 Dec session)
 - Everything above is on `main` and live (last commit `5470f4d`); the owner confirmed all updates are applied. Filters are on in production (`NEXT_PUBLIC_FILTERS_ENABLED=true` in Vercel); migrations 0001 to 0006 and the 38-cafe data SQL are run.
 - Final counts: 453 unit tests, 86 browser tests, type-check, lint, both builds pass.

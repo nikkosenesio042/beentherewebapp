@@ -26,6 +26,9 @@ describe("rowToCafe", () => {
     expect(c.images.map((i) => i.id)).toEqual(["i1", "i2"]);
     expect(c.images[0].url).toBe(`${BASE}/storage/v1/object/public/cafe-images/sanfo/a.webp`);
   });
+  it("points the cover's small copy at the .thumb file next to the cover", () => {
+    expect(rowToCafe(row(), BASE).coverThumbUrl).toBe(`${BASE}/storage/v1/object/public/cafe-images/sanfo/a.thumb.webp`);
+  });
   it("uses the photo flagged as cover, else the first photo", () => {
     expect(rowToCafe(row(), BASE).coverImageUrl).toContain("sanfo/a.webp");
     const noCover = row({ cafe_images: [
@@ -47,6 +50,7 @@ describe("rowToCafe", () => {
     const none = rowToCafe(row({ cafe_images: [] }), BASE);
     expect(none.images).toEqual([]);
     expect(none.coverImageUrl).toBe("/brand/avatar.png");
+    expect(none.coverThumbUrl).toBe("/brand/avatar.png");
     const unsized = rowToCafe(row({ cafe_images: [{ id: "i", path: "a.webp", position: 0, width: null, height: null, is_cover: true }] }), BASE);
     expect(unsized.images[0]).toMatchObject({ width: 900, height: 1600 });
   });

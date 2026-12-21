@@ -4,6 +4,13 @@
  */
 export const UPLOAD_MAX_EDGE = 1440;
 export const UPLOAD_QUALITY = 0.75;
+/** Each photo also gets a small copy (long edge 400px) for the list cards and map pins, so a visit does not download 38 full-size photos. */
+export const THUMB_MAX_EDGE = 400;
+export const THUMB_QUALITY = 0.7;
+/** `abc.webp` -> `abc.thumb.webp`. Photos uploaded before small copies existed have none; the page then falls back to the full photo. */
+export function thumbPath(path: string): string {
+  return path.replace(/\.webp$/, ".thumb.webp");
+}
 /** Every photo gets a one-of-a-kind file name and never changes, so browsers may keep it for a year. */
 export const PHOTO_CACHE_SECONDS = "31536000";
 

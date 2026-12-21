@@ -45,6 +45,17 @@ describe("Google map pins", () => {
   });
   it("do not animate unless asked (later search or zoom refreshes)", () => {
     expect(createPinElement(makeCafe(), "orange")).not.toHaveClass("pin-enter");
+  });
+  it("pins use the small copy and fall back to the full photo once", () => {
+    const el = createPinElement(makeCafe({ coverImageUrl: "/f.webp", coverThumbUrl: "/f.thumb.webp" }), "orange");
+    const img = el.querySelector("img")!;
+    expect(img.getAttribute("src")).toBe("/f.thumb.webp");
+    img.dispatchEvent(new Event("error"));
+    expect(img.getAttribute("src")).toBe("/f.webp");
+    img.dispatchEvent(new Event("error"));
+    expect(img.getAttribute("src")).toBe("/f.webp");
+  });
+  it("clusters never animate", () => {
     expect(createClusterElement(4)).not.toHaveClass("pin-enter");
   });
   it("cap the stagger so a long list never makes a late pin wait", () => {

@@ -53,12 +53,12 @@ export function PhotoManager({ photos, coverIndex, onChange }: Props) {
       for (const file of Array.from(files).slice(0, room)) {
         const { blob, width, height } = await resizeToWebp(file);
         const path = `${crypto.randomUUID()}.webp`;
-        const { error: upErr } = await supabase.storage.from("cafe-images").upload(path, blob, { contentType: "image/webp", upsert: false, cacheControl: PHOTO_CACHE_SECONDS });
+        const { error: upErr } = await supabase.storage.from("cafe-images").upload(path, blob, { contentType: blob.type || "image/webp", upsert: false, cacheControl: PHOTO_CACHE_SECONDS });
         if (upErr) throw new Error("Upload failed. Check you are signed in and try again.");
         // The small copy for list cards and map pins. If it fails the photo still works (pages fall back to the full photo).
         try {
           const small = await resizeToWebp(file, THUMB_MAX_EDGE, THUMB_QUALITY);
-          await supabase.storage.from("cafe-images").upload(thumbPath(path), small.blob, { contentType: "image/webp", upsert: false, cacheControl: PHOTO_CACHE_SECONDS });
+          await supabase.storage.from("cafe-images").upload(thumbPath(path), small.blob, { contentType: small.blob.type || "image/webp", upsert: false, cacheControl: PHOTO_CACHE_SECONDS });
         } catch { /* best effort */ }
         added.push({ path, width, height });
       }

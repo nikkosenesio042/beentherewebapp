@@ -13,6 +13,7 @@ export default async function AdminCafes() {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const rows = (data ?? []) as CafeRow[];
   const cafes = rows.map((r) => rowToCafe(r, base));
+  const photos = rows.flatMap((r) => (r.cafe_images ?? []).map((i) => i.path));
   const covers = rows.flatMap((r) => { const imgs = [...(r.cafe_images ?? [])].sort((a, b) => a.position - b.position); const c = imgs.find((i) => i.is_cover) ?? imgs[0]; return c ? [c.path] : []; });
 
   return (
@@ -31,7 +32,7 @@ export default async function AdminCafes() {
           items={cafes.map((c) => ({ id: c.id, name: c.name, city: c.city, coverUrl: c.coverImageUrl, published: c.status === "published", photoCount: c.images.length }))}
         />
       )}
-      <SmallCopiesTool covers={covers} />
+      <SmallCopiesTool covers={covers} photos={photos} />
     </div>
   );
 }

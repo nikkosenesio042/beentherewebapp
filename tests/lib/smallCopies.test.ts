@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { makeMissingSmallCopies, type SmallCopyDeps } from "@/lib/smallCopies";
+import { makeHeavyPhotosLighter, makeMissingSmallCopies, type SmallCopyDeps } from "@/lib/smallCopies";
 
 function deps(over: Partial<SmallCopyDeps> & { have?: string[] } = {}): SmallCopyDeps & { uploaded: string[] } {
   const have = new Set(over.have ?? []);
@@ -9,11 +9,19 @@ function deps(over: Partial<SmallCopyDeps> & { have?: string[] } = {}): SmallCop
     exists: over.exists ?? (async (p) => have.has(p)),
     download: over.download ?? (async (p) => new Blob([p])),
     shrink: over.shrink ?? (async (b) => b),
+    isHeavy: over.isHeavy ?? (async () => false),
     upload: over.upload ?? (async (p) => { uploaded.push(p); }),
   };
 }
 
 describe("makeMissingSmallCopies", () => {
+  it("also redoes a small copy that is too heavy (made as a PNG), replacing it", async () => {
+    const replaced: string[] = [];
+    const d = deps({ exists: async () => true, isHeavy: async (p) => p === "a.thumb.webp", upload: async (p, _b, replace) => { if (replace) replaced.push(p); } });
+    const r = await makeMissingSmallCopies(["a.webp", "b.webp"], d);
+    expect(replaced).toEqual(["a.thumb.webp"]);
+    expect(r).toEqual({ total: 2, created: 1, skipped: 1, failed: [] });
+  });
   it("makes a small copy only for covers that have none, named .thumb.webp", async () => {
     const d = deps({ have: ["b.thumb.webp"] });
     const r = await makeMissingSmallCopies(["a.webp", "b.webp", "c/d.webp"], d);
@@ -55,5 +63,28 @@ describe("makeMissingSmallCopies", () => {
     const r = await makeMissingSmallCopies([], deps({ upload }));
     expect(upload).not.toHaveBeenCalled();
     expect(r).toEqual({ total: 0, created: 0, skipped: 0, failed: [] });
+  });
+});
+
+describe("makeHeavyPhotosLighter", () => {
+  it("re-saves only photos that are too heavy, over the same name, and skips the rest", async () => {
+    const saved: string[] = [];
+    const r = await makeHeavyPhotosLighter(["a.webp", "b.webp", "c.thumb.webp"], {
+      isHeavy: async (p) => p === "a.webp",
+      download: async () => new Blob(["x"]),
+      shrink: async (b) => b,
+      replace: async (p) => { saved.push(p); },
+    });
+    expect(saved).toEqual(["a.webp"]);
+    expect(r).toEqual({ total: 2, created: 1, skipped: 1, failed: [] });
+  });
+  it("lists failures and carries on", async () => {
+    const r = await makeHeavyPhotosLighter(["a.webp", "b.webp"], {
+      isHeavy: async () => true,
+      download: async (p) => { if (p === "a.webp") throw new Error("x"); return new Blob(["x"]); },
+      shrink: async (b) => b,
+      replace: async () => {},
+    });
+    expect(r).toEqual({ total: 2, created: 1, skipped: 0, failed: ["a.webp"] });
   });
 });

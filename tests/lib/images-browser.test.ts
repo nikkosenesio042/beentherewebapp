@@ -20,6 +20,19 @@ describe("resizeToWebp", () => {
     expect(r.blob.type).toBe("image/webp");
     expect((toBlob.mock.calls[0] as unknown[])[2]).toBe(0.75);
   });
+  it("uses JPEG when the browser cannot encode WebP (Safari quietly gives a 3 MB PNG instead)", async () => {
+    const types: string[] = [];
+    const toBlob = (cb: (b: Blob | null) => void, type: string) => {
+      types.push(type);
+      cb(new Blob(["x"], { type: type === "image/webp" ? "image/png" : type }));
+    };
+    const canvas = { width: 0, height: 0, getContext: () => ({ drawImage: vi.fn() }), toBlob };
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 100, height: 100, close: vi.fn() }));
+    vi.spyOn(document, "createElement").mockReturnValue(canvas as unknown as HTMLElement);
+    const r = await resizeToWebp(new File(["a"], "a.png"));
+    expect(types).toEqual(["image/webp", "image/jpeg"]);
+    expect(r.blob.type).toBe("image/jpeg");
+  });
   it("rejects when the browser cannot encode", async () => {
     const canvas = { width: 0, height: 0, getContext: () => ({ drawImage: vi.fn() }), toBlob: (cb: (b: Blob | null) => void) => cb(null) };
     vi.stubGlobal("createImageBitmap", async () => ({ width: 10, height: 10, close: vi.fn() }));

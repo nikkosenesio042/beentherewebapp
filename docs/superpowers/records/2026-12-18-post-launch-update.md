@@ -119,6 +119,7 @@ After the owner shared the site, visitors found it usable and were happy with it
 
 ## 21 Dec: Supabase "cached egress" notice (5.5 GB against the 5 GB free quota; grace until 20 Jan 2027)
 - Cause: list cards and map pins loaded every cafe's full-size cover. Fix built on the working branch (NOT yet on `main`): each new upload also saves a small copy (long edge 400px, WebP quality 0.7, named `<name>.thumb.webp` next to the photo) and cards and pins use it. Photos uploaded earlier have no small copy: the page tries it, gets a 404 and uses the full photo (once), so nothing breaks; re-saving or re-uploading a cafe's photos in admin creates the small copy. Removing a photo or cafe also removes its small copy. No SQL needed (`lib/images.ts` thumbPath, `components/ui/CoverImg.tsx`, `PhotoManager`).
+- "Create small copies" button (admin, Cafes page, bottom): checks each cafe's cover, and for any without a small copy downloads the photo, makes the 400px copy in the browser and uploads it. Leaves photos untouched, skips finished ones, lists failures, has Stop, safe to press again (`lib/smallCopies.ts`, `components/admin/SmallCopiesTool.tsx`). Measured on two real covers: full 170 to 245 KB, small copy about 20 KB; the home page's cover downloads drop from about 9 MB to about 0.7 MB for 38 cafes. 467 unit, 86 browser tests.
 - Owner advice: upload portrait 9:16 photos about 1080x1920 (they are saved at most 1440px on the long edge anyway; a larger source gains nothing).
 - Checks: 459 unit, 86 browser, builds pass.
 
